@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Играть в Osh Drift онлайн в браузере</title>
+<meta name="description" content="Гоночная игра про город Ош прямо в браузере, без установки: на телефоне и компьютере.">
+<link rel="canonical" href="https://oshdrift.com.kg/play/">
+<meta property="og:title" content="Играть в Osh Drift в браузере">
+<meta property="og:description" content="Гоночная игра про город Ош. Без установки.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://oshdrift.com.kg/play/">
+<meta property="og:image" content="https://oshdrift.com.kg/play/boot.jpg">
+<link rel="icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+#canvas{display:block;position:absolute;inset:0;outline:none}
+#load{position:absolute;inset:0;background:#07080b url(boot.jpg) center/cover no-repeat;transition:opacity .45s;z-index:2}
+#load:before{content:"";position:absolute;inset:0;background:linear-gradient(#0006,#0000 35%,#0000 55%,#000d)}
+#logo{position:absolute;left:50%;top:8%;height:30%;max-width:80vw;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 6px 18px #000a)}
+#studio{position:absolute;right:5vw;bottom:11%;height:7.5%}
+#box{position:absolute;left:50%;bottom:9%;width:min(620px,52vw);transform:translateX(-50%);font-weight:800;font-size:clamp(12px,2.4vh,20px);text-shadow:0 1px 6px #000}
+#row{display:flex;justify-content:space-between;margin-bottom:.5em}
+#pc{color:#fcd400}
+#bar{height:7px;background:#fff3;transform:skewX(-42deg);overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#ff9d00,#fcd400);transition:width .25s}
+#legal{position:absolute;left:0;right:0;bottom:1.6%;text-align:center;font-size:clamp(7px,1.3vh,11px);opacity:.7}
+#err{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(560px,84vw);background:#0b0c10f2;border-top:4px solid #fcd400;padding:22px 26px;font-size:16px;line-height:1.45;z-index:4;user-select:text}
+#err button{margin-top:14px;border:0;background:#fcd400;color:#111;font-weight:800;font-size:16px;padding:10px 22px;cursor:pointer}
+#turn{display:none;position:absolute;inset:0;z-index:5;background:#07080bf5;align-items:center;justify-content:center;flex-direction:column;gap:26px;font-weight:800;font-size:20px;text-align:center;padding:0 24px;box-sizing:border-box}
+#turn i{width:64px;height:112px;border:5px solid #fcd400;border-radius:14px;animation:t 2.4s infinite ease-in-out}
+@keyframes t{0%,25%{transform:rotate(0)}65%,100%{transform:rotate(-90deg)}}
+@media(orientation:portrait){.phone #turn{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="load">
+ <img id="logo" src="logo.png" alt="OSH DRIFT"><img id="studio" src="studio.png" alt="ISAKOV GAMES">
+ <div id="box"><div id="row"><span id="what"></span><span id="pc">0%</span></div><div id="bar"><div id="fill"></div></div></div>
+ <div id="legal">COPYRIGHT © 2026 ISAKOV GAMES. ALL RIGHTS RESERVED. Godot® Engine, MIT License: godotengine.org/license</div>
+</div>
+<div id="turn"><i></i><span id="turnText"></span></div>
+<div id="err"><div id="errText"></div><button id="again"></button></div>
+<script src="OSH_DRIFT_WEB.js"></script>
+<script src="shaders.js"></script>
+<script>
+'use strict';
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":0,"executable":"OSH_DRIFT_WEB","experimentalVK":false,"fileSizes":{"OSH_DRIFT_WEB.wasm":32012415,"OSH_DRIFT_WEB.pck":9311152},"focusCanvas":true,"gdextensionLibs":[],"mainPack":"OSH_DRIFT_WEB.pck","serviceWorker":""};                 // настройки движка, размеры файлов — подставляет build.js
+const PACKS = {"car_bexa":[1420892,2711340,2711340],"car_c63":[1534792,2711328,2711328],"car_cpark":[778884,1792080,1792080],"car_e55":[2267096,2623728,2623728],"car_gedz":[773264,1792080,1792080],"car_gelik":[1420436,2711336,2711336],"car_matis":[781956,1792080,1792080],"car_morter":[1583584,2273316,2273316],"car_mvante":[1564704,2273316,2273316],"car_nexar":[747556,1792080,1792080],"car_nexus":[836900,1792080,1792080],"car_samry":[868644,1792080,1792080],"car_sclass":[1362268,2360924,2360924],"car_sonoto":[1382016,2273316,2273316],"car_tiko":[493092,1792080,1792080],"car_vazik":[726596,1792080,1792080],"garage":[7174076],"city":[9732108,24329124,24329124],"d_-1_-1":[300396],"d_-1_0":[4376460,1385636,1385636],"d_-2_-1":[476412],"d_-2_0":[1339284,398372,398372],"d_-2_1":[93600],"d_-3_-1":[258632,379224,379224],"d_-3_-2":[638108,29064,29064],"d_-3_-3":[272136],"d_-3_0":[978412,607132,607132],"d_-3_1":[577240,1273036,1273036],"d_-4_-1":[425308],"d_-4_-2":[1623008,102120,102120],"d_-4_-3":[349016,146356,146356],"d_-4_0":[2029124,1017792,1017792],"d_-4_1":[456136,1032056,1032056],"d_-4_2":[482344,185160,185160],"d_-4_3":[6096],"d_-5_-1":[1645060,910536,910536],"d_-5_-2":[1625524,586164,586164],"d_-5_-3":[450572,131976,131976],"d_-5_0":[2816576,1823504,1823504],"d_-5_1":[1909816,695968,695968],"d_-5_2":[2095256,391100,391100],"d_-5_3":[29744],"d_-6_-1":[1265136,741832,741832],"d_-6_0":[815792,296464,296464],"d_-7_-1":[2471128,596176,596176],"d_-7_0":[1608952],"d_-8_-1":[1346024],"d_-8_0":[674132],"d_0_0":[2986156,6333548,6333548],"d_0_1":[102000],"d_1_0":[1343980,4649664,4649664],"d_1_1":[123548],"d_2_0":[1678684],"d_3_0":[2518208,580520,580520],"d_4_0":[1067296,377272,377272],"d_4_1":[146576],"d_5_0":[1115980,338008,338008],"d_5_1":[59308],"d_6_0":[1760832,166720,166720],"d_7_0":[1384768,167604,167604],"d_7_1":[211956],"d_8_0":[1366272,270040,270040],"main":[9311152]};                   // пакет → [общая часть, картинки для компьютеров, картинки для телефонов], байт
+const $ = id => document.getElementById(id);
+const LANG = (navigator.language || 'ru').slice(0, 2).toLowerCase();
+const T = ({
+ ru: ['Загрузка', 'Запуск игры', 'Поверните телефон: игра идёт горизонтально', 'Ещё раз', 'Не удалось загрузить игру. Проверьте интернет.', 'Этот браузер не поддерживает WebGL 2. Обновите его или откройте игру в Chrome, Edge, Firefox или Safari 15 и новее.', 'Игра остановилась: телефону могло не хватить памяти. Закройте другие вкладки и запустите её снова.'],
+ ky: ['Жүктөлүүдө', 'Оюн ишке кирүүдө', 'Телефонду буруңуз: оюн туурасынан ойнолот', 'Кайра', 'Оюн жүктөлгөн жок. Интернетти текшериңиз.', 'Бул браузер WebGL 2 колдобойт. Аны жаңыртыңыз же оюнду Chrome, Edge, Firefox же Safari 15+ менен ачыңыз.', 'Оюн токтоп калды: телефондун эси жетпей калышы мүмкүн. Башка барактарды жаап, кайра иштетиңиз.'],
+})[LANG] || ['Loading', 'Starting the game', 'Rotate your phone: the game is played in landscape', 'Try again', 'The game could not be loaded. Check your internet connection.', 'This browser does not support WebGL 2. Update it or open the game in Chrome, Edge, Firefox or Safari 15+.', 'The game stopped: the device may have run out of memory. Close other tabs and start again.'];
+$('what').textContent = T[0]; $('turnText').textContent = T[2]; $('again').textContent = T[3];
+$('again').onclick = () => location.reload();
+
+const mm = q => window.matchMedia && matchMedia(q).matches;
+const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (phone) document.documentElement.classList.add('phone');
+
+// Экран телефона в 3 раза плотнее нужного игре: рисуем не больше 1.75 точки на пункт, на компьютере — 2
+const cap = phone ? 1.75 : 2, dpr = window.devicePixelRatio || 1;
+if (dpr > cap) try { Object.defineProperty(window, 'devicePixelRatio', { get: () => cap, configurable: true }); } catch (e) {}
+
+function fail(text, detail) {
+ if ($('err').style.display) return;
+ $('errText').textContent = text; if (detail) { const p = document.createElement('div'); p.style.cssText = 'opacity:.6;font-size:12px;margin-top:8px'; p.textContent = String(detail).slice(0, 300); $('errText').append(p); }
+ $('err').style.display = 'block';
+}
+
+// звуковые контексты игры: глохнут вместе со скрытой вкладкой
+const contexts = [];
+const AC = window.AudioContext || window.webkitAudioContext;
+if (AC) window.AudioContext = class extends AC { constructor(o) { super(o); contexts.push(this); } };
+
+let bar = 0;
+function progress(v, text) { bar = Math.max(bar, Math.min(v, 1)); $('fill').style.width = $('pc').textContent = Math.round(bar * 100) + '%'; if (text) $('what').textContent = text; }
+
+// ---------- скачивание с ходом и повторами
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function grab(url, size, onBytes, tries = 1e9) {
+ for (let n = 0; ; n++) {
+  try {
+   const r = await fetch(url); if (!r.ok) throw new Error(url + ': ' + r.status);
+   if (!r.body || !r.body.getReader) { const b = new Uint8Array(await r.arrayBuffer()); onBytes(b.length); return b; }
+   const reader = r.body.getReader(); let out = new Uint8Array(size), at = 0;
+   for (;;) {
+    const q = await reader.read(); if (q.done) break;
+    if (at + q.value.length > out.length) { const more = new Uint8Array(at + q.value.length); more.set(out.subarray(0, at)); out = more; }
+    out.set(q.value, at); at += q.value.length; onBytes(at);
+   }
+   if (size && at !== size) throw new Error(url + ': ' + at + ' / ' + size);
+   return out;
+  } catch (e) { onBytes(0); if (n + 1 >= tries) throw e; console.warn('повтор', String(e)); await sleep(Math.min(800 * 2 ** n, 8000)); }
+ }
+}
+
+// ---------- пакеты игры
+let engine = null, format = 's3tc';
+const st = {}, got = {}, queue = []; let active = 0;
+function pump() {
+ while (active < 3 && queue.length) {
+  const p = queue.shift(); active++; OSH.busy = active + queue.length; st[p] = 1;
+  const list = [['', PACKS[p][0]]], n = [0, 0]; if (PACKS[p].length > 1) list.push(['.' + format, PACKS[p][format === 'etc2' ? 2 : 1]]);
+  Promise.all(list.map(([x, size], i) => grab('packs/' + p + x + '.pck', size, b => { n[i] = b; got[p] = n[0] + n[1]; }).then(b => engine.copyToFS('/osh/' + p + (i ? '.tex' : '') + '.pck', b))))
+  .then(() => { st[p] = 2; got[p] = Infinity; }).catch(e => { st[p] = 0; console.error(e); }).finally(() => { active--; OSH.busy = active + queue.length; pump(); });
+ }
+}
+
+// ---------- музыка: отдельный проигрыватель страницы, повтор с нужного места
+const LOOP = 3.92753; let tune = null, gain = null, mctx = null, vol = 0, asked = false;
+function startMusic() {
+ if (asked || !AC) return; asked = true;
+ fetch('music.m4a').then(r => { if (!r.ok) throw new Error('music ' + r.status); return r.blob(); }).then(b => {
+  tune = new Audio(URL.createObjectURL(b)); tune.preload = 'auto';
+  mctx = new AC(); gain = mctx.createGain(); gain.gain.value = 0; mctx.createMediaElementSource(tune).connect(gain).connect(mctx.destination);
+  tune.onended = () => { tune.currentTime = LOOP; tune.play().catch(() => {}); };
+  wake();
+ }).catch(e => { asked = false; console.warn(String(e)); });
+}
+let touched = false;
+function wake() {
+ if (document.hidden) return;
+ for (const c of contexts) if (c.state !== 'running') c.resume().catch(() => {});
+ if (touched && tune) { if (mctx.state !== 'running') mctx.resume().catch(() => {}); if (tune.paused && vol > 0) tune.play().catch(() => {}); setVol(); }
+}
+function setVol() { if (gain) gain.gain.setTargetAtTime(vol, mctx.currentTime, 0.5); if (tune && vol <= 0 && !tune.paused) tune.pause(); }
+
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const OSH = window.OSH = {
+ phone, lang: LANG, busy: 0, contexts,
+ state: p => st[p] || 0,
+ got: p => Math.min(got[p] || 0, PACKS[p][0] + (PACKS[p][1] || 0)),
+ want(p, first) {
+  if (st[p] === 1 || st[p] === 2 || !PACKS[p]) return;
+  const i = queue.indexOf(p); if (i >= 0) { if (!first) return; queue.splice(i, 1); }
+  if (first) queue.unshift(p); else queue.push(p); st[p] = 0; pump();
+ },
+ warm: (k, first) => SHADERS.warm(k, first), warmed: k => SHADERS.share(k), warmPause: () => SHADERS.pause(),
+ music(v) { vol = v; setVol(); wake(); },
+ shown() { progress(1); const l = $('load'); if (!l) return; l.style.opacity = 0; setTimeout(() => l.remove(), 500); $('canvas').focus(); startMusic(); OSH.ready = true; },
+ canFull: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+ isFull: () => !!fsEl(),
+ full(on) {
+  const d = document, e = d.documentElement;
+  if (on && !fsEl()) { const p = (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: 'hide' }); if (p) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); }
+  if (!on && fsEl()) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+ },
+};
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(ev, () => { touched = true; wake(); }, { capture: true, passive: true });
+// телефон: первое касание раскрывает игру на весь экран (на iPhone браузер этого не умеет)
+if (phone) window.addEventListener('touchend', () => { if (OSH.ready && !OSH.went && OSH.canFull()) { OSH.went = true; OSH.full(true); } }, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => {
+ if (document.hidden) { for (const c of contexts) c.suspend().catch(() => {}); if (tune) tune.pause(); } else wake();
+});
+for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault());
+
+// ---------- запуск
+(async () => {
+ const probe = document.createElement('canvas').getContext('webgl2');
+ if (!probe || typeof WebAssembly !== 'object') return fail(T[5]);
+ format = probe.getExtension('WEBGL_compressed_texture_s3tc') ? 's3tc' : 'etc2'; OSH.format = format;
+ const lose = probe.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+ SHADERS.start($('canvas'), fetch('shaders.json').then(r => r.json()));
+ $('canvas').addEventListener('webglcontextlost', () => fail(T[6]));
+ const name = CONFIG.executable, sizes = CONFIG.fileSizes, main = CONFIG.mainPack, mainSize = sizes[main];
+ const all = sizes[name + '.wasm'] + mainSize, part = [0, 0], tell = () => progress(0.93 * (part[0] + part[1]) / all);
+ try {
+  // сначала сам движок и меню, остальное игра попросит сама
+  const [wasm, pack] = await Promise.all([
+   grab(name + '.wasm', sizes[name + '.wasm'], b => { part[0] = b; tell(); }, 5),
+   grab(main, mainSize, b => { part[1] = b; tell(); }, 5)]);
+  progress(0.94, T[1]);
+  const wasmUrl = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' }));
+  const real = window.fetch; window.fetch = (u, o) => real(String(u && u.url || u).endsWith(name + '.wasm') ? wasmUrl : u, o);
+  engine = new Engine(Object.assign({}, CONFIG, { canvas: $('canvas'), onPrintError: (...a) => console.error(...a), onExit: () => {} }));
+  await engine.init(name);
+  window.fetch = real; URL.revokeObjectURL(wasmUrl);
+  engine.copyToFS(main, pack);
+  progress(0.97);
+  await engine.start({ args: ['--main-pack', main].concat(CONFIG.args || []) });
+ } catch (e) { console.error(e); fail(T[4], e && e.message || e); }
+})();
+</script>
+</body>
+</html>
