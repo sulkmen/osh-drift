@@ -10,8 +10,8 @@
 <meta property="og:title" content="Osh Drift">
 <meta property="og:description" content="Гоночная игра про город Ош. Альфа для Android.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://sulkmen.github.io/osh-drift/">
-<meta property="og:image" content="https://sulkmen.github.io/osh-drift/assets/cover.webp">
+<meta property="og:url" content="https://oshdrift.com.kg/">
+<meta property="og:image" content="https://oshdrift.com.kg/assets/cover.webp">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <style>
 @font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
@@ -379,6 +379,9 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
   const db = c.reviews || {};
   if (db.url && db.key) {
     const $ = s => document.querySelector(s);
+    // Без https у браузера нет crypto.randomUUID, собираем номер сами
+    const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,
+      d => (d ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> d / 4).toString(16));
     const box = $('#reviews'), form = $('#review-form'), out = form.querySelector('output');
     const votes = n => n.toLocaleString('ru') + ' ' + plural(n, 'оценка', 'оценки', 'оценок');
     const num = n => Number(n).toLocaleString('ru', {minimumFractionDigits: 1, maximumFractionDigits: 1});
@@ -406,7 +409,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     let visitor = '', last = 0;
     try { visitor = localStorage.getItem('osh-drift-visitor') || ''; } catch {}
     if (!visitor) {
-      visitor = crypto.randomUUID();
+      visitor = uuid();
       try { localStorage.setItem('osh-drift-visitor', visitor); } catch {}
     }
     const ping = async () => {
@@ -425,7 +428,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     // Одно устройство, одна оценка: её можно изменить, но не добавить вторую
     let mine = {};
     try { mine = JSON.parse(localStorage.getItem('osh-drift-review')) || {}; } catch {}
-    mine.device ||= crypto.randomUUID();
+    mine.device ||= uuid();
     const save = () => { try { localStorage.setItem('osh-drift-review', JSON.stringify(mine)); } catch {} };
 
     for (const n of [5, 4, 3, 2, 1]) {

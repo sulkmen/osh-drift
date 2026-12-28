@@ -24,6 +24,8 @@
 
 ## Адрес сайта
 
-https://sulkmen.github.io/osh-drift/
+https://oshdrift.com.kg/
+
+Файл `CNAME` в корне репозитория не удаляйте: в нём записан домен. DNS настраивается в Cloudflare.
 
 Файлы сайта лежат в корне репозитория. APK сюда не кладите, только в Releases.
