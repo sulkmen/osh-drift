@@ -1,0 +1,17 @@
+{
+  "name": "Osh Drift",
+  "short_name": "Osh Drift",
+  "description": "Дрифт и поездки по городу Ош",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "icons": [
+    { "src": "home_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "home_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

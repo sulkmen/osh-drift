@@ -12,7 +12,13 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://oshdrift.com.kg/play/">
 <meta property="og:image" content="https://oshdrift.com.kg/play/boot.jpg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Osh Drift">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#07080b">
 <link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="home_180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;
  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
@@ -60,6 +66,35 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;touch-
 #toasts .out{opacity:0;transform:translateY(-14px);transition:.3s}
 @keyframes dlin{from{opacity:0;transform:translateY(-22px)}}
 @media(prefers-reduced-motion:reduce){#dl,#dl.on,#toasts div{transition:none;animation:none}}
+/* iPhone: «На экран „Домой“» */
+#home{display:none;position:absolute;inset:0;z-index:6;background:#000b;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;font:700 15px/1.3 Mont,sans-serif;touch-action:manipulation}
+#home.on{display:flex}
+#homebox{position:relative;box-sizing:border-box;width:min(640px,100%);max-height:100%;overflow:auto;background:#0a0b0dfa;border-top:4px solid #fcd400;box-shadow:0 8px 34px #000c;padding:16px 20px 18px;animation:homein .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes homein{from{opacity:0;transform:translateY(40px)}}
+#homehead{display:flex;align-items:center;gap:13px;padding-right:34px}
+#homehead img{width:52px;height:52px;border-radius:12px;flex:none}
+#homehead h2{margin:0;font:400 20px/1.15 Phage,PhageKy,Mont,sans-serif;text-transform:uppercase}
+#homehead h2 s{text-decoration:none;position:relative;top:-.13em}
+#homehead p{margin:4px 0 0;font-size:13px;opacity:.75}
+#homesteps{display:flex;gap:10px;margin:14px 0 0;padding:0;list-style:none}
+#homesteps li{flex:1;background:#ffffff0f;padding:11px 12px;display:flex;flex-direction:column;gap:9px;font-size:14px}
+#homesteps span{display:flex;align-items:center;gap:7px;height:30px;color:#fcd400}
+#homesteps svg{height:27px;width:27px;flex:none;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#homesteps b{font-size:18px}
+#homesteps em{font-style:normal;color:#fff;border:1.5px solid #fff8;border-radius:6px;padding:2px 9px;font-size:13px}
+#homefoot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:13px}
+#homefoot>div{flex:none;margin-left:auto}
+#homenote{margin:0;font-size:12px;line-height:1.35;opacity:.72}
+#homego,#homecopy{border:0;font:700 15px/1 Mont,sans-serif;padding:13px 20px;margin:0 6px;white-space:nowrap;background:linear-gradient(90deg,#ff9d00,#fcd400);color:#111;transform:skewX(-14deg)}
+#homecopy{background:#fff2;color:#fff}
+#homego i,#homecopy i{display:block;font-style:normal;transform:skewX(14deg)}
+#homex{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:#fff;font:400 26px/1 Arial,sans-serif}
+#homechip{display:none;position:absolute;z-index:3;right:0;top:max(10px,3%);border:0;border-top:3px solid #fcd400;background:#0a0b0df2;color:#fff;font:700 13px/1 Mont,sans-serif;padding:12px 16px;align-items:center;gap:8px}
+#homechip.on{display:flex}
+#homechip svg{width:18px;height:18px;fill:none;stroke:#fcd400;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-height:345px) and (orientation:landscape){#home{padding:5px 10px}#homebox{padding:10px 18px 12px}#homehead img{width:42px;height:42px}#homesteps{margin-top:9px}#homesteps li{padding:8px 11px;gap:5px;font-size:13px}#homefoot{margin-top:9px}#homenote{font-size:11px}}
+@media(orientation:portrait){#homefoot{flex-direction:column;align-items:flex-start}#homefoot>div{margin:0;display:flex;flex-direction:column;gap:9px;align-items:flex-start}#homesteps{flex-direction:column}#homesteps li{flex-direction:row;align-items:center}#homesteps span{min-width:122px}#homechip.on{z-index:6}}
+@media(prefers-reduced-motion:reduce){#homebox{animation:none}}
 </style>
 </head>
 <body>
@@ -71,6 +106,8 @@ html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;touch-
 </div>
 <div id="dl" role="status"><h2><span id="dltitle"></span><b id="dlpc">0%</b></h2><div id="dlrows"></div><div id="dlbar"><div id="dlfill"></div></div><div id="dlinfo"><span id="dlmb"></span><span id="dlleft"></span></div></div>
 <div id="toasts" aria-live="polite"></div>
+<button id="homechip"></button>
+<div id="home" role="dialog" aria-modal="true" aria-labelledby="hometitle"><div id="homebox"><div id="homehead"><img src="home_180.png" alt=""><div><h2 id="hometitle"></h2><p id="homewhy"></p></div></div><ol id="homesteps"></ol><div id="homefoot"><p id="homenote"></p><div><button id="homego"><i></i></button><button id="homecopy"><i></i></button></div></div><button id="homex" aria-label="×">×</button></div></div>
 <div id="turn"><i></i><span id="turnText"></span></div>
 <div id="err"><div id="errText"></div><button id="again"></button></div>
 <script src="OSH_DRIFT_WEB.js?9008b750"></script>
@@ -167,8 +204,9 @@ async function load(url, size, onBytes, tries) {
 // ---------- пакеты игры
 let engine = null, format = 's3tc';
 const st = {}, got = {}, queue = []; let active = 0;
+let hold = false;                       // открыта подсказка для iPhone: город пока не качаем
 function pump() {
- while (active < 3 && queue.length) {
+ while (!hold && active < 3 && queue.length) {
   const p = queue.shift(); active++; OSH.busy = active + queue.length; st[p] = 1;
   const list = [['', PACKS[p][0]]], n = [0, 0]; if (PACKS[p].length > 1) list.push(['.' + format, PACKS[p][format === 'etc2' ? 2 : 1]]);
   Promise.all(list.map(([x, size], i) => grab('packs/' + p + x + '.pck', size, b => { n[i] = b; got[p] = n[0] + n[1]; DL.tick(); }).then(b => engine.copyToFS('/osh/' + p + (i ? '.tex' : '') + '.pck', b))))
@@ -273,7 +311,7 @@ const OSH = window.OSH = {
  },
  warm: (k, first) => SHADERS.warm(k, first), warmed: k => SHADERS.share(k), warmPause: () => SHADERS.pause(),
  music(v) { vol = v; setVol(); wake(); },
- shown() { progress(1); const l = $('load'); if (!l) return; l.style.opacity = 0; setTimeout(() => l.remove(), 500); $('canvas').focus(); startMusic(); OSH.ready = true; },
+ shown() { progress(1); HOME.chip(); const l = $('load'); if (!l) return; l.style.opacity = 0; setTimeout(() => l.remove(), 500); $('canvas').focus(); startMusic(); OSH.ready = true; },
  canFull: () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
  isFull: () => !!fsEl(),
  full(on) {
@@ -293,6 +331,46 @@ for (const ev of ['contextmenu', 'gesturestart', 'dblclick']) document.addEventL
 
 for (const f of ['400 16px Phage', '400 16px PhageKy', '700 16px Mont']) document.fonts.load(f, 'АӨ').catch(() => {});
 
+// ---------- iPhone и iPad: как поставить игру на экран «Домой»
+// Сайт не может сделать это сам: Apple разрешает только меню «Поделиться». Поэтому окно открывается само и показывает шаги.
+// У значка своё хранилище, отдельное от Safari, — окно появляется до того, как начнёт качаться город.
+const HOME = (() => {
+ const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+ if (!ios || navigator.standalone === true || mm('(display-mode: standalone)') || mm('(display-mode: fullscreen)')) return { check() {}, chip() {} };
+ // в Instagram, Telegram и подобных нужного пункта нет — сначала надо открыть страницу в Safari
+ const inside = /Instagram|FBAN|FBAV|FB_IAB|Telegram|TikTok|musical_ly|Bytedance|WhatsApp|Line\/|VKClient|OKApp/i.test(ua) || !/Safari\//.test(ua);
+ const dots = +(ua.match(/Version\/(\d+)/) || [])[1] >= 26;      // с iOS 26 «Поделиться» спрятано за «•••»
+ const SHARE = '<svg viewBox="0 0 24 24"><path d="M12 15V2.5M7.8 6.5 12 2.3l4.2 4.2M8 10H5.5v11.5h13V10H16"/></svg>', PLUS = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>', DOTS = '<svg viewBox="0 0 24 24"><path stroke-width="3.6" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>', SAFARI = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m16 8-2.6 5.4L8 16l2.6-5.4z"/></svg>';
+ const TEXT = {
+  ru: { t: 'Добавьте игру на экран', why: 'Откроется со значка на весь экран, без панелей браузера', s: [dots ? 'Нажмите «•••», затем «Поделиться»' : 'Нажмите «Поделиться»', 'Выберите «На экран „Домой“»', 'Нажмите «Добавить» и откройте игру со значка'], add: 'Добавить', note: 'Нет такого пункта? Пролистайте меню вниз или нажмите «Ещё». Если не помогло, откройте страницу в Safari.', save: 'Прогресс из браузера в игру со значка не переносится.', go: 'Играть в браузере', chip: 'На экран «Домой»', t2: 'Откройте игру в Safari', why2: 'Отсюда её нельзя добавить на экран «Домой»', s2: ['Нажмите «•••» или значок меню в углу', 'Выберите «Открыть в Safari» или «Открыть в браузере»', 'В Safari появится подсказка, как добавить значок'], copy: 'Скопировать ссылку', copied: 'Ссылка скопирована' },
+  ky: { t: 'Оюнду экранга кошуңуз', why: 'Белгичеден толук экранда ачылат, браузердин панелдери болбойт', s: [dots ? '«•••», андан кийин «Поделиться» баскычын басыңыз' : '«Поделиться» баскычын басыңыз', '«На экран „Домой“» пунктун тандаңыз', '«Добавить» баскычын басып, оюнду белгичеден ачыңыз'], add: 'Добавить', note: 'Мындай пункт жокпу? Менюну ылдый жылдырыңыз же «Ещё» дегенди басыңыз. Болбосо, баракты Safari менен ачыңыз.', save: 'Браузердеги прогресс белгичеден ачылган оюнга өтпөйт.', go: 'Браузерде ойноо', chip: '«Домой» экранына', t2: 'Оюнду Safari менен ачыңыз', why2: 'Бул жерден «Домой» экранына кошууга болбойт', s2: ['Бурчтагы «•••» же меню белгисин басыңыз', '«Открыть в Safari» же «Открыть в браузере» дегенди тандаңыз', 'Safari белгичени кантип кошууну көрсөтөт'], copy: 'Шилтемени көчүрүү', copied: 'Шилтеме көчүрүлдү' },
+  en: { t: 'Add the game to your screen', why: 'Opens from an icon in full screen, without browser bars', s: [dots ? 'Tap “•••”, then “Share”' : 'Tap “Share”', 'Choose “Add to Home Screen”', 'Tap “Add” and open the game from the icon'], add: 'Add', note: 'Not there? Scroll the menu down or tap “More”. If that does not help, open this page in Safari.', save: 'Progress from the browser does not carry over to the icon version.', go: 'Play in browser', chip: 'Add to Home Screen', t2: 'Open the game in Safari', why2: 'It cannot be added to the Home Screen from here', s2: ['Tap “•••” or the menu icon in the corner', 'Choose “Open in Safari” or “Open in browser”', 'Safari will show how to add the icon'], copy: 'Copy link', copied: 'Link copied' },
+ };
+ const KEY = 'osh-home-later', DAYS = 3;
+ let played = false;      // есть сохранение: предупреждаем, что на значок оно не перейдёт
+ const known = indexedDB.databases ? indexedDB.databases().then(l => { played = l.some(d => /userfs/.test(d.name)); }).catch(() => {}) : Promise.resolve();
+ function open() {
+  const T = TEXT[LANG] || TEXT.en, S = inside ? T.s2 : T.s, icons = inside ? [DOTS, SAFARI, SHARE + PLUS] : [dots ? DOTS + SHARE : SHARE, PLUS, '<em>' + T.add + '</em>'];
+  $('hometitle').innerHTML = (inside ? T.t2 : T.t).replace(/[ӨҮҢ]/gi, '<s>$&</s>'); $('homewhy').textContent = inside ? T.why2 : T.why;
+  $('homesteps').innerHTML = S.map((x, i) => '<li><span><b>' + (i + 1) + '</b>' + icons[i] + '</span><div>' + x + '</div></li>').join('');
+  $('homenote').textContent = inside ? '' : T.note + (played ? ' ' + T.save : ''); $('homenote').style.display = inside ? 'none' : '';
+  $('homego').firstChild.textContent = T.go; $('homecopy').firstChild.textContent = T.copy; $('homecopy').style.display = inside ? '' : 'none';
+  $('homechip').classList.remove('on'); $('home').classList.add('on'); hold = true;
+ }
+ function close() {
+  $('home').classList.remove('on'); hold = false; try { localStorage.setItem(KEY, Date.now()); } catch (e) {}
+  chip(); pump();
+ }
+ // пока игра грузится, подсказку можно вернуть кнопкой
+ function chip() { if (OSH.ready) return; $('homechip').innerHTML = PLUS; $('homechip').append((TEXT[LANG] || TEXT.en).chip); $('homechip').classList.add('on'); }
+ $('homego').onclick = $('homex').onclick = close; $('homechip').onclick = open;
+ $('homecopy').onclick = async () => { const T = TEXT[LANG] || TEXT.en, url = location.origin + location.pathname; try { await navigator.clipboard.writeText(url); } catch (e) { const i = document.createElement('input'); i.value = url; document.body.append(i); i.select(); document.execCommand('copy'); i.remove(); } $('homecopy').firstChild.textContent = T.copied; };
+ return {
+  async check() { let at = 0; try { at = +localStorage.getItem(KEY) || 0; } catch (e) {} await Promise.race([known, sleep(400)]); if (Date.now() - at > DAYS * 864e5) open(); else chip(); },
+  chip: () => $('homechip').classList.remove('on'),
+ };
+})();
+
 // ---------- запуск
 (async () => {
  const probe = document.createElement('canvas').getContext('webgl2');
@@ -302,6 +380,7 @@ for (const f of ['400 16px Phage', '400 16px PhageKy', '700 16px Mont']) documen
  const lose = probe.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
  SHADERS.start($('canvas'), grab('shaders.json', 0, () => {}, 5).then(b => JSON.parse(new TextDecoder().decode(b))));
  $('canvas').addEventListener('webglcontextlost', () => fail(T[6]));
+ HOME.check();
  const name = CONFIG.executable, sizes = CONFIG.fileSizes, main = CONFIG.mainPack, mainSize = sizes[main];
  const all = sizes[name + '.wasm'] + mainSize, part = [0, 0], heavy = [GZ[name + '.wasm'], GZ[main]], mbs = b => (b / 1048576).toFixed(0);
  const tell = () => progress(0.93 * (part[0] + part[1]) / all, fromShelf.has(main) ? T[0] : ({ ru: 'Скачивание', ky: 'Жүктөлүүдө' }[LANG] || 'Downloading') + ' · ' + mbs(heavy[0] * part[0] / sizes[name + '.wasm'] + heavy[1] * part[1] / mainSize) + ' / ' + mbs(heavy[0] + heavy[1]) + ' ' + ({ ru: 'МБ', ky: 'МБ' }[LANG] || 'MB'));
