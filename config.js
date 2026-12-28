@@ -7,7 +7,7 @@ window.OSH_DRIFT_CONFIG = {
   androidUrl: "https://github.com/sulkmen/osh-drift/releases/latest/download/osh-drift.apk",
   version: "v0.1.1",   // ярлыки под кнопкой скачивания
   stage: "Alpha",
-  size: "370 МБ",
+  size: "405 МБ",
   telegramUrl: "https://t.me/oshdrift",
   instagramUrl: "https://www.instagram.com/osh_drift/",
 
