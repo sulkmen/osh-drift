@@ -54,7 +54,9 @@ p{margin:0}
 .ver li{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border:2px solid #fff;border-radius:6px;background:rgba(35,31,33,.6);font-weight:600;font-size:17px;white-space:nowrap}
 .ver li:first-child{background:#fff;color:var(--road)}
 .ver li:first-child .i{color:var(--red)}
-.score{display:flex;align-items:center;gap:8px;min-height:32px;font-weight:600;font-size:16px;text-decoration:none}
+.facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;width:100%}
+.facts:not(:has(>:not([hidden]))){display:none}
+.facts>*{display:flex;align-items:center;gap:8px;min-height:32px;font-weight:600;font-size:16px;text-decoration:none}
 .score:hover{text-decoration:underline}
 .score .i,.stars .i{fill:currentColor;color:#ff3a30}
 .stars{display:inline-flex;gap:3px}
@@ -90,7 +92,10 @@ p{margin:0}
     <div class="get">
       <a class="btn" data-apk><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Скачать для Android</span></a>
       <ul class="ver" data-meta aria-label="Версия и размер игры"><li><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>v0.1.1</li><li><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Alpha</li><li><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg>370 МБ</li></ul>
-      <a class="score" href="#reviews" hidden></a>
+      <div class="facts">
+        <span data-downloads hidden></span>
+        <a class="score" href="#reviews" hidden></a>
+      </div>
     </div>
   </div>
 </header>
@@ -340,15 +345,40 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     document.querySelector('a[href="#news"]').hidden = true;
   }
 
+  const plural = (n, one, few, many) => {
+    const d = n % 10, t = n % 100;
+    return d === 1 && t !== 11 ? one : d > 1 && d < 5 && (t < 12 || t > 14) ? few : many;
+  };
+
+  // Скачивания: GitHub считает их сам, складываем APK из всех релизов
+  const repo = /github\.com\/([^/]+\/[^/]+)\/releases/.exec(c.androidUrl || '');
+  if (repo) {
+    const node = document.querySelector('[data-downloads]'), key = 'osh-drift-downloads';
+    const show = n => {
+      node.replaceChildren(icon('download'), n.toLocaleString('ru') + ' ' + plural(n, 'скачивание', 'скачивания', 'скачиваний'));
+      node.hidden = false;
+    };
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (old) show(old.n);
+    // Не чаще раза в 5 минут: у GitHub есть лимит запросов
+    if (!old || Date.now() - old.at > 3e5) {
+      fetch('https://api.github.com/repos/' + repo[1] + '/releases?per_page=100')
+        .then(res => res.ok ? res.json() : Promise.reject(res.status))
+        .then(list => {
+          const n = list.flatMap(x => x.assets).filter(a => a.name.endsWith('.apk')).reduce((sum, a) => sum + a.download_count, 0);
+          show(n);
+          try { localStorage.setItem(key, JSON.stringify({n, at: Date.now()})); } catch {}
+        })
+        .catch(() => {});
+    }
+  }
+
   // Оценки и отзывы: данные хранятся в Supabase, см. reviews.sql
   const db = c.reviews || {};
   if (db.url && db.key) {
     const $ = s => document.querySelector(s);
     const box = $('#reviews'), form = $('#review-form'), out = form.querySelector('output');
-    const plural = (n, one, few, many) => {
-      const d = n % 10, t = n % 100;
-      return d === 1 && t !== 11 ? one : d > 1 && d < 5 && (t < 12 || t > 14) ? few : many;
-    };
     const votes = n => n.toLocaleString('ru') + ' ' + plural(n, 'оценка', 'оценки', 'оценок');
     const num = n => Number(n).toLocaleString('ru', {minimumFractionDigits: 1, maximumFractionDigits: 1});
     const stars = (node, n) => {
