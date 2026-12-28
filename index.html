@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Osh Drift: гоночная игра про Ош, скачать на Android</title>
-<meta name="claude:search" content="Минималистичный сайт мобильной игры Osh Drift: большой кадр с красной машиной, кнопка скачивания APK для Android, кадры из игры, разделы «Что нового» и «Скоро в игре», таблица системных требований, три шага установки и ссылки на Instagram и Telegram. Тёмный асфальт, белый и красный. Лендинг игры, game landing page.">
+<meta name="claude:search" content="Минималистичный сайт мобильной игры Osh Drift: большой кадр с красной машиной, кнопки скачивания APK для Android и игры в браузере, кадры из игры, разделы «Что нового» и «Скоро в игре», таблица системных требований, три шага установки и ссылки на Instagram и Telegram. Тёмный асфальт, белый и красный. Лендинг игры, game landing page.">
 <meta name="description" content="Скачайте Osh Drift, гоночную игру про город Ош, бесплатно для Android. Дрифт и поездки по знакомым улицам, системные требования, новости и отзывы игроков.">
 <link rel="canonical" href="https://oshdrift.com.kg/">
 <meta name="theme-color" content="#231f21">
@@ -29,7 +29,7 @@
  "genre": "Гонки",
  "applicationCategory": "GameApplication",
  "operatingSystem": "Android 8.0 и новее",
- "gamePlatform": "Android",
+ "gamePlatform": ["Android", "Веб-браузер"],
  "downloadUrl": "https://github.com/sulkmen/osh-drift/releases/latest/download/osh-drift.apk",
  "offers": {
   "@type": "Offer",
@@ -85,6 +85,11 @@ p{margin:0}
 .lead{margin-top:24px;font-size:19px;color:#fff}
 .get{display:grid;gap:12px;justify-items:start}
 .get .btn{width:100%}
+.get .alt{background:rgba(35,31,33,.6);border:2px solid #fff}
+.get .alt:hover{background:#fff;color:var(--road)}
+.ios .get [data-play]{order:-1;background:var(--red);border:0;color:#fff}
+.ios .get [data-play]:hover{background:#b90b0a}
+.ios .get [data-apk]{background:rgba(35,31,33,.6);border:2px solid #fff}
 .ver{display:flex;gap:6px;width:100%;margin:0;padding:0;list-style:none}
 .ver li{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border:2px solid #fff;border-radius:6px;background:rgba(35,31,33,.6);font-weight:600;font-size:17px;white-space:nowrap}
 .ver li:first-child{background:#fff;color:var(--road)}
@@ -126,6 +131,7 @@ p{margin:0}
     </div>
     <div class="get">
       <a class="btn" data-apk><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Скачать для Android</span></a>
+      <a class="btn alt" data-play hidden><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Играть в браузере</span></a>
       <ul class="ver" data-meta aria-label="Версия и размер игры"><li><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>v0.1.1</li><li><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Alpha</li><li><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg>405 МБ</li></ul>
       <div class="facts">
         <span data-downloads hidden></span>
@@ -174,12 +180,10 @@ p{margin:0}
 <style>
 .soon{padding:clamp(48px,7vw,96px) var(--gut)}
 .soon>p{margin-top:16px;max-width:60ch;color:var(--soft)}
-.soon ul{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px clamp(20px,3vw,48px)}
+.soon ul{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:28px clamp(20px,3vw,48px)}
 .soon li{color:var(--soft)}
 .soon .i{display:block;width:48px;height:48px;margin-bottom:18px;color:#ff3a30;stroke-width:1.4}
 .soon b{display:block;margin-bottom:8px;color:#fff;font-weight:600;font-size:clamp(22px,2vw,27px);line-height:1.15}
-@media(max-width:900px){.soon ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:480px){.soon ul{grid-template-columns:1fr}}
 </style>
 <section class="soon" id="soon">
   <h2>Скоро в игре</h2>
@@ -332,6 +336,14 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     } else {
       apk.querySelector('span').textContent = 'Скоро для Android';
     }
+  }
+  // Браузерная версия. На iPhone и iPad она главная: APK там не установить
+  const play = document.querySelector('[data-play]');
+  if (c.playUrl) {
+    play.href = c.playUrl;
+    play.hidden = false;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+    if (ios) document.documentElement.classList.add('ios');
   }
   const icon = name => {
     const ns = 'http://www.w3.org/2000/svg';
