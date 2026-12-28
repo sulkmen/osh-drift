@@ -268,6 +268,10 @@ p{margin:0}
 .list b{display:block;margin-top:8px;font-weight:600;font-size:19px}
 .list time{color:var(--soft);font-size:15px}
 .list p{margin-top:8px;overflow-wrap:anywhere;white-space:pre-line}
+.list:not(.open) li:nth-child(n+7){display:none}
+.more{display:block;min-height:56px;margin:32px auto 0;padding:0 32px;border:2px solid #fff;border-radius:6px;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.more:hover{background:#fff;color:var(--road)}
+@media(max-width:760px){.list:not(.open) li:nth-child(n+4){display:none}.more{width:100%}}
 @media(max-width:900px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.rev .cols,.list{grid-template-columns:1fr}}
 </style>
@@ -287,7 +291,8 @@ p{margin:0}
       <output role="status"></output>
     </form>
   </div>
-  <ul class="list" data-list></ul>
+  <ul class="list" id="review-list" data-list></ul>
+  <button class="more" type="button" data-more aria-controls="review-list" aria-expanded="false" hidden>Показать ещё отзывы</button>
 </section>
 
 <style>
@@ -509,10 +514,19 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
           el('time', new Date(v.created_at).toLocaleDateString('ru', {day: 'numeric', month: 'long', year: 'numeric'})), el('p', v.body));
         return li;
       }));
+      const list = $('[data-list]'), more = $('[data-more]');
+      more.hidden = !list.classList.contains('open') && ![...list.children].some(li => getComputedStyle(li).display === 'none');
       const score = $('.score');
       score.hidden = !total;
       score.replaceChildren(icon('star'), num(avg) + ' из 5, ' + votes(total));
     };
+    // Последние отзывы видны сразу, остальные открываются по кнопке
+    $('[data-more]').addEventListener('click', e => {
+      const list = $('[data-list]'), open = list.classList.toggle('open');
+      e.target.textContent = open ? 'Свернуть отзывы' : 'Показать ещё отзывы';
+      e.target.setAttribute('aria-expanded', open);
+      if (!open) list.scrollIntoView({block: 'start'});
+    });
     const load = async () => {
       draw(await call('get_reviews'));
       box.hidden = false;
