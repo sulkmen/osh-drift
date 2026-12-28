@@ -9,6 +9,7 @@ window.OSH_DRIFT_CONFIG = {
   stage: "Alpha",
   size: "370 МБ",
   telegramUrl: "https://t.me/oshdrift",
+  instagramUrl: "https://www.instagram.com/osh_drift/",
 
   // Раздел «Что нового». Свежую новость добавляйте первой, скопировав блок { ... },
   news: [
