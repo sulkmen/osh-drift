@@ -11,9 +11,12 @@ window.OSH_DRIFT_CONFIG = {
   telegramUrl: "https://t.me/oshdrift",
   instagramUrl: "https://www.instagram.com/osh_drift/",
 
-  // Оценки и отзывы (Supabase). Пока пусто, раздел на сайте скрыт.
+  // Оценки и отзывы (Supabase). Если пусто, раздел на сайте скрыт.
   // key: только публичный ключ sb_publishable_..., никогда не secret.
-  reviews: { url: "", key: "" },
+  reviews: {
+    url: "https://qhupzfeaqykkrtfymxqj.supabase.co",
+    key: "sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI"
+  },
 
   // Раздел «Что нового». Свежую новость добавляйте первой, скопировав блок { ... },
   news: [
