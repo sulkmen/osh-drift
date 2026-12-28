@@ -49,6 +49,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <style>
 @font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-cyrillic-ext.woff2) format("woff2");unicode-range:U+0460-048F,U+0492-04AF,U+04B2-052F}
 @font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
 :root{color-scheme:dark;--road:#231f21;--white:#fff;--soft:#d3cccd;--red:#d8110f;--gut:max(5vw,16px)}
 *{box-sizing:border-box;min-width:0}
@@ -78,6 +79,11 @@ p{margin:0}
 .top a{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500;font-size:16px;text-decoration:none}
 .top a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 .social{display:flex;gap:inherit;margin-left:auto}
+.lang{display:flex;align-self:center;border:2px solid #fff;border-radius:6px;overflow:hidden}
+.lang button{min-width:44px;min-height:40px;padding:0 12px;border:0;background:rgba(35,31,33,.5);color:#fff;font:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--road);cursor:default}
+.lang button:focus-visible{outline-offset:-5px;outline-color:var(--red)}
+.lang .short{display:none}
 .bar{width:100%;padding:0 var(--gut) clamp(28px,4vw,52px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 48px}
 .logo{margin:0;width:clamp(210px,27vw,370px)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -101,14 +107,17 @@ p{margin:0}
 .score .i,.stars .i{fill:currentColor;color:#ff3a30}
 .stars{display:inline-flex;gap:3px}
 .stars .off{fill:none;color:#8d8486}
-@media(max-width:760px){.social{gap:4px}.social a span{display:none}.social a{width:44px;justify-content:center}.social .i{width:26px;height:26px}.social{margin-right:-9px}}
-@media(max-width:640px){.top a[href="#shots"],.top a[href="#req"],.top a[href="#reviews"]{display:none}}
+@media(max-width:1240px){.social{gap:4px;margin-right:-9px}.social a span{display:none}.social a{width:44px;justify-content:center}.social .i{width:26px;height:26px}.top{gap:clamp(16px,2.4vw,40px)}}
+@media(max-width:1000px){.lang .long{display:none}.lang .short{display:inline}.lang button{padding:0 8px}}
+@media(max-width:800px){.top a[href="#shots"],.top a[href="#req"]{display:none}}
+@media(max-width:560px){.top a[href="#reviews"],.top a[href="#setup"]{display:none}}
 @media(max-width:640px){
 .hero{min-height:0;display:block}
 .hero img{position:static;height:54svh;min-height:320px;object-position:64% 50%;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 .hero::after{content:none}
 .bar{margin-top:-84px;position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
 .get{width:100%}
+.btn{padding:0 14px;gap:10px;font-size:18px}
 }
 </style>
 <header class="hero">
@@ -121,6 +130,10 @@ p{margin:0}
     <span class="social">
       <a data-ig hidden aria-label="Instagram"><svg class="i" aria-hidden="true"><use href="#i-instagram"/></svg><span>Instagram</span></a>
       <a data-tg hidden aria-label="Telegram"><svg class="i" aria-hidden="true"><use href="#i-telegram"/></svg><span>Telegram</span></a>
+    </span>
+    <span class="lang" role="group" aria-label="Тил / Язык">
+      <button type="button" data-lang="ky" lang="ky" aria-label="Кыргызча"><span class="long">Кыргызча</span><span class="short">KG</span></button>
+      <button type="button" data-lang="ru" lang="ru" aria-label="Русский"><span class="long">Русский</span><span class="short">RU</span></button>
     </span>
   </nav>
   <img src="assets/hero-road.webp" width="1280" height="720" alt="Красная машина едет по улице Оша на закате">
@@ -331,15 +344,57 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
 </footer>
 
 <script src="config.js"></script>
+<script src="lang.js"></script>
 <script>
 {
   const c = window.OSH_DRIFT_CONFIG || {};
+
+  // Язык: выбор посетителя, затем ?lang=ky в ссылке, затем язык браузера
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }
+  };
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (asked === 'ky' || asked === 'ru') store.set('osh-drift-lang', asked);
+  const saved = asked || store.get('osh-drift-lang');
+  const isKy = window.OSH_DRIFT_KY && (saved ? saved === 'ky' : /^ky\b/i.test(navigator.language || ''));
+  const t = s => isKy && window.OSH_DRIFT_KY[s] || s;
+  const field = (o, k) => isKy && o[k + 'Ky'] || o[k];
+  if (isKy) {
+    document.documentElement.lang = 'ky';
+    document.title = t(document.title);
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode, s = n.data.trim();
+      if (s && window.OSH_DRIFT_KY[s]) n.data = n.data.replace(s, () => t(s));
+    }
+    for (const a of ['alt', 'aria-label'])
+      for (const e of document.querySelectorAll('[' + a + ']')) e.setAttribute(a, t(e.getAttribute(a)));
+  }
+  for (const b of document.querySelectorAll('[data-lang]')) {
+    const on = (b.dataset.lang === 'ky') === !!isKy;
+    b.setAttribute('aria-pressed', on);
+    b.addEventListener('click', () => {
+      if (on) return;
+      store.set('osh-drift-lang', b.dataset.lang);
+      // Недописанный отзыв не должен пропасть при смене языка
+      try {
+        sessionStorage.setItem('osh-drift-draft', JSON.stringify({
+          name: document.querySelector('#review-name').value, text: document.querySelector('#review-text').value,
+          stars: +(document.querySelector('#review-form input:checked') || {}).value || 0
+        }));
+      } catch {}
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      if (url.href === location.href) location.reload(); else location.replace(url.href);
+    });
+  }
   for (const apk of document.querySelectorAll('[data-apk]')) {
     if (c.androidUrl) {
       apk.href = c.androidUrl;
       apk.setAttribute('download', '');
     } else {
-      apk.querySelector('span').textContent = 'Скоро для Android';
+      apk.querySelector('span').textContent = t('Скоро для Android');
     }
   }
   // Браузерная версия. На iPhone и iPad она главная: APK там не установить
@@ -382,14 +437,14 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
   const list = document.querySelector('[data-news]');
   for (const n of c.news || []) {
     const li = document.createElement('li');
-    li.append(el('time', n.date), el('h3', n.title), el('p', n.text));
+    li.append(el('time', field(n, 'date')), el('h3', field(n, 'title')), el('p', field(n, 'text')));
     list.append(li);
   }
   const soon = document.querySelector('[data-soon]');
   for (const s of c.soon || []) {
     const li = document.createElement('li');
     if (s.icon) li.append(icon(s.icon));
-    li.append(el('b', s.title), s.text);
+    li.append(el('b', field(s, 'title')), field(s, 'text'));
     soon.append(li);
   }
   document.querySelector('#soon').hidden = !soon.children.length;
@@ -408,7 +463,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
   if (repo) {
     const node = document.querySelector('[data-downloads]'), key = 'osh-drift-downloads';
     const show = n => {
-      node.replaceChildren(icon('download'), n.toLocaleString('ru') + ' ' + plural(n, 'скачивание', 'скачивания', 'скачиваний'));
+      node.replaceChildren(icon('download'), n.toLocaleString('ru') + ' ' + (isKy ? 'жүктөө' : plural(n, 'скачивание', 'скачивания', 'скачиваний')));
       node.hidden = false;
     };
     let old = null;
@@ -435,7 +490,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     const uuid = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,
       d => (d ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> d / 4).toString(16));
     const box = $('#reviews'), form = $('#review-form'), out = form.querySelector('output');
-    const votes = n => n.toLocaleString('ru') + ' ' + plural(n, 'оценка', 'оценки', 'оценок');
+    const votes = n => n.toLocaleString('ru') + ' ' + (isKy ? 'баа' : plural(n, 'оценка', 'оценки', 'оценок'));
     const num = n => Number(n).toLocaleString('ru', {minimumFractionDigits: 1, maximumFractionDigits: 1});
     const stars = (node, n) => {
       node.replaceChildren(...[1, 2, 3, 4, 5].map(k => {
@@ -444,7 +499,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
         return s;
       }));
       node.setAttribute('role', 'img');
-      node.setAttribute('aria-label', n + ' из 5');
+      node.setAttribute('aria-label', isKy ? '5тен ' + n : n + ' из 5');
     };
     const call = async (name, body) => {
       const res = await fetch(db.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + name, {
@@ -469,7 +524,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
       last = Date.now();
       try {
         const n = await call('ping_online', {p_visitor: visitor});
-        online.replaceChildren(icon('online'), n.toLocaleString('ru') + ' ' + plural(n, 'человек', 'человека', 'человек') + ' сейчас на сайте');
+        online.replaceChildren(icon('online'), n.toLocaleString('ru') + ' ' + (isKy ? 'киши азыр сайтта' : plural(n, 'человек', 'человека', 'человек') + ' сейчас на сайте'));
         online.hidden = n < 1;
       } catch { online.hidden = true; }
     };
@@ -485,7 +540,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
 
     for (const n of [5, 4, 3, 2, 1]) {
       const input = Object.assign(document.createElement('input'), {type: 'radio', name: 'stars', id: 'star-' + n, value: n, checked: mine.stars === n});
-      input.setAttribute('aria-label', n + ' ' + plural(n, 'звезда', 'звезды', 'звёзд'));
+      input.setAttribute('aria-label', n + ' ' + (isKy ? 'жылдыз' : plural(n, 'звезда', 'звезды', 'звёзд')));
       const label = document.createElement('label');
       label.htmlFor = input.id;
       label.append(icon('star'));
@@ -493,12 +548,24 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     }
     $('#review-name').value = mine.name || '';
     $('#review-text').value = mine.text || '';
+    try {
+      const draft = JSON.parse(sessionStorage.getItem('osh-drift-draft'));
+      sessionStorage.removeItem('osh-drift-draft');
+      if (draft) {
+        $('#review-name').value = draft.name;
+        $('#review-text').value = draft.text;
+        if (draft.stars) $('#star-' + draft.stars).checked = true;
+      }
+    } catch {}
 
+    const months = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+    const day = d => isKy ? d.getDate() + '-' + months[d.getMonth()] + ', ' + d.getFullYear()
+      : d.toLocaleDateString('ru', {day: 'numeric', month: 'long', year: 'numeric'});
     const draw = d => {
       const total = d.total, avg = Number(d.average) || 0;
       $('[data-avg]').textContent = total ? num(avg) : '0';
       stars($('[data-stars]'), avg);
-      $('[data-total]').textContent = total ? votes(total) : 'Пока нет оценок. Поставьте первую!';
+      $('[data-total]').textContent = total ? votes(total) : t('Пока нет оценок. Поставьте первую!');
       $('[data-bars]').replaceChildren(...[5, 4, 3, 2, 1].map(n => {
         const li = document.createElement('li'), head = el('span', n), bar = document.createElement('i');
         head.append(icon('star'));
@@ -510,20 +577,20 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
         const li = document.createElement('li'), s = document.createElement('span');
         s.className = 'stars';
         stars(s, v.stars);
-        li.append(s, el('b', v.name || 'Игрок'),
-          el('time', new Date(v.created_at).toLocaleDateString('ru', {day: 'numeric', month: 'long', year: 'numeric'})), el('p', v.body));
+        li.append(s, el('b', v.name || t('Игрок')),
+          el('time', day(new Date(v.created_at))), el('p', v.body));
         return li;
       }));
       const list = $('[data-list]'), more = $('[data-more]');
       more.hidden = !list.classList.contains('open') && ![...list.children].some(li => getComputedStyle(li).display === 'none');
       const score = $('.score');
       score.hidden = !total;
-      score.replaceChildren(icon('star'), num(avg) + ' из 5, ' + votes(total));
+      score.replaceChildren(icon('star'), num(avg) + (isKy ? ' / 5, ' : ' из 5, ') + votes(total));
     };
     // Последние отзывы видны сразу, остальные открываются по кнопке
     $('[data-more]').addEventListener('click', e => {
       const list = $('[data-list]'), open = list.classList.toggle('open');
-      e.target.textContent = open ? 'Свернуть отзывы' : 'Показать ещё отзывы';
+      e.target.textContent = t(open ? 'Свернуть отзывы' : 'Показать ещё отзывы');
       e.target.setAttribute('aria-expanded', open);
       if (!open) list.scrollIntoView({block: 'start'});
     });
@@ -535,7 +602,7 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const picked = form.querySelector('fieldset input:checked');
-      if (!picked) { out.textContent = 'Сначала выберите, сколько звёзд поставить.'; return; }
+      if (!picked) { out.textContent = t('Сначала выберите, сколько звёзд поставить.'); return; }
       const btn = form.querySelector('button');
       const name = $('#review-name').value.trim(), text = $('#review-text').value.trim();
       const changed = text && (text !== mine.text || name !== mine.name);
@@ -545,12 +612,12 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
         await call('submit_review', {p_device: mine.device, p_stars: +picked.value, p_name: name, p_body: text});
         Object.assign(mine, {stars: +picked.value, name, text});
         save();
-        out.textContent = changed ? 'Спасибо! Ваша оценка и отзыв опубликованы.' : 'Спасибо! Ваша оценка учтена.';
+        out.textContent = t(changed ? 'Спасибо! Ваша оценка и отзыв опубликованы.' : 'Спасибо! Ваша оценка учтена.');
         await load().catch(() => {});
       } catch (err) {
-        out.textContent = String(err).includes('too_many')
+        out.textContent = t(String(err).includes('too_many')
           ? 'Слишком много оценок подряд. Попробуйте через час.'
-          : 'Не удалось отправить. Проверьте интернет и попробуйте ещё раз.';
+          : 'Не удалось отправить. Проверьте интернет и попробуйте ещё раз.');
       }
       btn.disabled = false;
     });
