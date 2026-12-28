@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Osh Drift</title>
+<meta name="claude:search" content="Минималистичный сайт мобильной игры Osh Drift: большой кадр с красной машиной, кнопка скачивания APK для Android, кадры из игры, разделы «Что нового» и «Скоро в игре», таблица системных требований, три шага установки и ссылка на Telegram-канал. Тёмный асфальт, белый и красный. Лендинг игры, game landing page.">
+<meta name="description" content="Osh Drift: гоночная игра про город Ош. Дрифт, тюнинг, скорость. Скачайте для Android.">
+<meta name="theme-color" content="#231f21">
+<meta property="og:title" content="Osh Drift">
+<meta property="og:description" content="Гоночная игра про город Ош. Альфа для Android.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sulkmen.github.io/osh-drift/">
+<meta property="og:image" content="https://sulkmen.github.io/osh-drift/assets/cover.webp">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<style>
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(assets/golos-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:dark;--road:#231f21;--white:#fff;--soft:#d3cccd;--red:#d8110f;--gut:max(5vw,16px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--road);color:var(--white);font:400 17px/1.5 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+img{display:block;width:100%}
+a{color:inherit}
+h2{margin:0;font-weight:600;font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.02em}
+p{margin:0}
+.btn{display:inline-flex;gap:12px;align-items:center;justify-content:center;min-height:60px;padding:0 32px;border-radius:6px;background:var(--red);color:#fff;font-weight:600;font-size:19px;text-decoration:none;white-space:nowrap;transition:background .15s}
+.btn:hover{background:#b90b0a}
+.btn:not([href]){background:#4a4446;color:#fff;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.i{width:1.3em;height:1.3em;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg hidden><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10.5l5 5 5-5M4 20.5h16"/></symbol><symbol id="i-telegram" viewBox="0 0 24 24"><path d="M21 4 2.8 11.2l5.7 2.2L18 7l-7 8 6.3 4.6zM8.5 13.4V19.5l3-3.7"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20.5V4M5.5 10.5 12 4l6.5 6.5"/></symbol><symbol id="i-allow" viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.6v5.9c0 4.7 3.1 7.9 7.5 9.7 4.4-1.8 7.5-5 7.5-9.7V5.6zM8.5 11.9l2.5 2.5 4.6-4.9"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.3v7.4l6-3.7z"/></symbol><symbol id="i-police" viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.6v5.9c0 4.7 3.1 7.9 7.5 9.7 4.4-1.8 7.5-5 7.5-9.7V5.6z"/><path d="m12 7.3 1.3 2.7 3 .4-2.2 2.1.5 3-2.6-1.4-2.6 1.4.5-3-2.2-2.1 3-.4z"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21.5c4.6-4.8 7-8.5 7-11.7a7 7 0 0 0-14 0c0 3.2 2.4 6.9 7 11.7z"/><circle cx="12" cy="9.7" r="2.6"/></symbol><symbol id="i-online" viewBox="0 0 24 24"><circle cx="8.7" cy="8" r="3.5"/><path d="M2 20c.3-4 2.8-6.3 6.7-6.3s6.4 2.3 6.7 6.3M15.2 4.7a3.5 3.5 0 0 1 0 6.6M17.7 14.3c2.6.7 4.1 2.7 4.3 5.7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.6"/><path d="M10.3 18.6h3.4"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M3 17v-4.3l2.2-1.2L7 7.2c.3-.8.9-1.2 1.7-1.2h6.6c.8 0 1.4.4 1.7 1.2l1.8 4.3 2.2 1.2V17zM5.2 11.5h13.6M4.5 17v2M19.5 17v2M6.5 14.3h2M15.5 14.3h2"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.7 6.2.8-4.5 4.3 1.1 6.2-5.5-3-5.5 3 1.1-6.2L3.1 9.5l6.2-.8z"/></symbol><symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.500" y="6.500" width="11" height="11" rx="1.500"/><path d="M10 10h4v4h-4zM9.500 6.500V3M14.500 6.500V3M9.500 21v-3.500M14.500 21v-3.500M6.500 9.500H3M6.500 14.500H3M21 9.500h-3.500M21 14.500h-3.500"/></symbol><symbol id="i-ram" viewBox="0 0 24 24"><path d="M2.500 7h19v3.200a1.800 1.800 0 0 0 0 3.600V17h-19v-3.200a1.800 1.800 0 0 0 0-3.600zM7 10v3.500M12 10v3.500M17 10v3.500"/></symbol><symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="5.800" rx="7.500" ry="2.800"/><path d="M4.500 5.800v12.400c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800V5.800M4.500 12c0 1.500 3.400 2.800 7.500 2.800s7.500-1.300 7.500-2.800"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.500 9 4.700-9 4.700-9-4.700zM3 12.300l9 4.700 9-4.700M3 16.300l9 4.700 9-4.700"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4.500" width="18" height="15" rx="2"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="m3.500 17 5-4.500 3.500 3 4-4.500 5 5"/></symbol><symbol id="i-gauge" viewBox="0 0 24 24"><path d="M5.300 19a9 9 0 1 1 13.400 0M12 13.500l4-4.500"/><circle cx="12" cy="13.500" r="1.200"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.500 4.500v7l9.300 9.300a1.500 1.500 0 0 0 2.100 0l5.900-5.900a1.500 1.500 0 0 0 0-2.100L11.500 3.500h-7a1 1 0 0 0-1 1z"/><circle cx="8" cy="8" r="1.500"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.500L4.700 18.300A1.800 1.800 0 0 0 6.300 21h11.400a1.800 1.800 0 0 0 1.600-2.700L14 9.500V3M7.300 14.500h9.400"/></symbol></svg>
+
+<style>
+.hero{position:relative;min-height:min(100svh,900px);display:flex;align-items:flex-end;isolation:isolate}
+.hero img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:60% 40%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:56% 0 0;background:linear-gradient(transparent,rgba(35,31,33,.82) 60%,var(--road));z-index:-1}
+.top{position:absolute;inset:0 0 auto;z-index:2;display:flex;gap:clamp(20px,3vw,40px);padding:10px var(--gut) 56px;background:linear-gradient(rgba(35,31,33,.86),rgba(35,31,33,.6) 45%,transparent)}
+.top a{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:500;font-size:16px;text-decoration:none}
+.top a:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+.top [data-tg]{margin-left:auto}
+.bar{width:100%;padding:0 var(--gut) clamp(28px,4vw,52px);display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 48px}
+.logo{margin:0;width:clamp(210px,27vw,370px)}
+.logo svg{display:block;width:100%;height:auto;overflow:visible}
+.lead{margin-top:24px;font-size:19px;color:#fff}
+.get{display:grid;gap:12px;justify-items:start}
+.get .btn{width:100%}
+.ver{display:flex;gap:6px;width:100%;margin:0;padding:0;list-style:none}
+.ver li{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border:2px solid #fff;border-radius:6px;background:rgba(35,31,33,.6);font-weight:600;font-size:17px;white-space:nowrap}
+.ver li:first-child{background:#fff;color:var(--road)}
+.ver li:first-child .i{color:var(--red)}
+@media(max-width:640px){.top a[href="#shots"],.top a[href="#req"]{display:none}}
+@media(max-width:640px){
+.hero{min-height:0;display:block}
+.hero img{position:static;height:54svh;min-height:320px;object-position:64% 50%;-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
+.hero::after{content:none}
+.bar{margin-top:-84px;position:relative;display:grid;grid-template-columns:minmax(0,1fr)}
+.get{width:100%}
+}
+</style>
+<header class="hero">
+  <nav class="top" aria-label="Разделы">
+    <a href="#shots">Кадры</a>
+    <a href="#news">Что нового</a>
+    <a href="#req">Требования</a>
+    <a href="#setup">Установка</a>
+    <a data-tg hidden><svg class="i" aria-hidden="true"><use href="#i-telegram"/></svg>Telegram</a>
+  </nav>
+  <img src="assets/hero-road.webp" width="1280" height="720" alt="Красная машина едет по улице Оша на закате">
+  <div class="bar">
+    <div>
+      <h1 class="logo"><svg viewBox="4 13 357 221" role="img" aria-label="Osh Drift"><path fill="#fff" d="M58.3 14.4Q75.5 14.4 86 19.2Q96.5 24 100.3 35.9Q104.1 47.9 101.2 69.5Q99.1 85.3 95.2 95.7Q91.2 106 84.9 111.8Q78.6 117.5 69.5 119.8Q60.4 122.1 48.3 122.1Q30.4 122.1 20.2 117.2Q9.9 112.3 6.6 100.3Q3.3 88.3 6.1 67.1Q8.4 51.3 12.3 41Q16.2 30.8 22.4 24.9Q28.5 19 37.3 16.7Q46.2 14.4 58.3 14.4ZM58 38.5Q52.6 38.5 49.4 41Q46.2 43.4 44.2 50Q42.3 56.6 40.2 69.5Q38.4 81.3 38.5 87.5Q38.7 93.6 41.2 95.8Q43.8 98 49 98Q54.8 98 57.9 95.6Q61 93.2 63.1 86.5Q65.1 79.8 67 67.1Q68.8 55.2 68.7 49.1Q68.5 43 66 40.8Q63.4 38.5 58 38.5ZM142.9 42.9Q148.9 42.9 156 43.4Q163.1 43.8 169.7 44.5Q176.4 45.3 180.8 46.4L178.2 64.5Q170.8 64.5 163.5 64.5Q156.2 64.5 149.6 64.5Q144.3 64.5 141.5 64.6Q138.8 64.7 137.7 65Q136.7 65.2 136.5 66Q136.3 67.1 137.8 68Q139.2 68.8 143.8 70.1L160.2 74.4Q166.3 76.1 170.4 79.2Q174.4 82.3 176.2 87.1Q178.1 91.8 177.3 98.1Q176.1 108 171.3 113Q166.5 118 158.5 119.8Q150.4 121.7 139.2 121.7Q134.6 121.7 128.6 121.4Q122.7 121.2 115.7 120.5Q108.8 119.7 100.8 118.3L103.3 100.2Q105.3 100.2 109.5 100.2Q113.7 100.2 118.8 100.2Q123.9 100.2 128.6 100.2Q136.3 100.2 140.2 100Q144.2 99.8 145.6 99.2Q147 98.7 147.2 97.8Q147.3 97 146.7 96.5Q146.1 96 144.3 95.3Q142.5 94.7 139.1 93.8L123.3 89.2Q116.2 87.2 112.3 83.5Q108.3 79.8 107 74.7Q105.8 69.6 106.7 63.6Q107.7 57 111.2 52.4Q114.6 47.9 122.2 45.4Q129.8 42.9 142.9 42.9ZM247.3 42.9Q258.9 42.9 264.2 48.5Q269.5 54.2 268 64.5L260.2 120H228.8L235.3 73.3Q235.8 70.8 235.2 70.1Q234.6 69.5 232.5 69.5Q228.9 69.5 225.3 71Q221.7 72.5 216 77L210.8 63.9Q220.5 53 229.9 47.9Q239.4 42.9 247.3 42.9ZM226.3 15 223.2 38Q222.1 46 219.7 53.5Q217.2 60.9 215.2 65.2L219 66.6L211.6 120H180.1L194.8 15Z"/><path fill="#ff2018" d="M73.6 136.3 72.1 136.2 71.8 136.3Q70 136.5 67.9 135.3Q65.7 134.1 65.3 130.4Q64.8 126.7 68.2 121.5Q71.6 116.2 78 111.4Q84.4 106.5 94.3 102.6Q104.2 98.7 115.7 97.2Q139 94.2 153.3 101.7Q167.6 109.1 169.5 123.8Q170.7 133 167.8 142.6Q165 152.3 159.1 160.9Q153.3 169.6 145 177.5Q136.6 185.4 127.2 191.5Q106.7 204.3 86.8 206.9Q77 208.2 74.2 206.9Q73.2 206.6 72.2 205.6Q71.1 204.7 70.6 204.4Q69.1 203.7 68.7 200.8Q68.3 198 68.6 195.6Q69.8 187.5 83.8 159.3Q97.8 131 107.4 113.6Q108 112.4 115.4 110.9Q118.4 110.5 119.6 110.8Q120.9 111.1 121 112.2Q121.2 113.4 118.1 119.1Q115 124.9 98.6 159.1Q82.3 193.3 82.4 194.2Q82.5 195.1 88.9 194.2Q95.4 193.4 104.4 189.4Q113.5 185.5 121.2 180Q128.9 174.5 135.6 167.6Q142.4 160.8 147 154Q157 139.1 155.7 128.7Q154.3 118.3 143.9 112.3Q133.5 106.3 117 108.4Q105.9 109.9 96.5 114.9Q87.1 119.9 83.7 123.3Q80.4 126.7 80.6 127.7Q80.6 128.3 81.5 128.1L84.6 127.2Q85.2 127.1 85.2 127.4Q85.3 127.6 84.1 128.5Q83 129.4 82.3 130.4Q81.7 131.3 78.9 133.5Q76.1 135.8 73.6 136.3ZM187.8 153.5Q202.4 131.8 214.4 130.2Q217.4 129.8 219.6 131.3Q221.7 132.9 222.1 135.7Q222.5 138.5 219.3 145.7Q216.1 152.9 213.3 157.9Q211.8 160.4 209.5 160.7Q207.2 161 205.8 159.5Q204.3 158 204 155.8Q203.3 150.8 207.9 143.8L207.7 143.6Q205.3 144.2 197.1 154.6Q188.8 165.1 183.1 173.2Q177.4 181.4 171 192.9Q169.2 196.3 167.6 196.5Q166 196.7 163.3 196.1Q160.6 195.4 160 195.1Q159.4 194.7 159.3 193.7Q159.2 192.7 159.6 191.2Q160 189.8 161.2 187.2Q162.4 184.5 164.9 178.5Q167.3 172.6 172.5 160.6Q177.8 148.5 178.8 146Q180.9 140.9 182.3 138.4Q185.1 133.9 192.8 132.9Q194.6 132.6 194.9 134.8Q195.3 138.2 190.2 148.5ZM258 103.4Q258.5 107.6 255.2 112.3Q251.9 116.9 247.7 117.5Q243.6 118 243 113.7Q242.4 109.3 245.6 104.9Q248.7 100.4 253.2 99.9Q255.1 99.6 256.4 100.5Q257.7 101.5 258 103.4ZM254.5 168.4Q254.8 170.6 254.5 171.6Q251.9 179.3 244.7 184.8Q237.5 190.3 231.8 191Q226 191.8 221.4 188.4Q216.7 185.1 216.2 181.1Q215.7 177.1 218.7 169Q221.7 160.9 224.8 153.9Q228 146.9 227.9 146.3Q227.8 145.8 226.2 144.4Q224.5 143 224.4 142.2Q224.3 141.5 226.8 137.8Q229.4 134.2 233.3 130.5Q237.3 126.8 239.5 126.5Q241.8 126.2 243.9 128Q246 129.8 246.2 131.4Q246.4 133.1 233 165.1Q232.9 165.6 232.1 167.2Q231.3 168.8 230.9 169.9Q230.5 170.9 229.9 172.4Q228.9 175.5 229.1 177.5Q229.4 179.9 232.8 179.5Q236.1 179.1 239.4 176.3Q242.7 173.5 245 170.4Q250.8 162.2 251.8 162.1Q253.7 161.8 254.5 168.4ZM244.2 162.6 243.3 160.6Q243.2 160 243.8 159.6Q244.3 159.1 245 157.7Q245.8 156.4 246.1 156Q246.5 155.5 247.2 154.8Q247.8 154 248.3 153.5Q249.6 152 250.1 151.8Q250.7 151.5 252.1 150.9Q256.4 148.9 259.4 147.9Q273.9 114.5 282.9 95.6Q291.8 76.6 293.1 74.6Q294.4 72.5 298.2 70.6Q302 68.6 303.9 68.4Q305.7 68.2 306 69.8Q306 70.4 305.7 71.6Q305.4 72.7 299.4 85.5Q277.4 132.4 271.3 146.3L273.3 146.7Q289.7 141.4 290.4 141.3Q291.1 141.2 294 141.8Q296.9 142.5 297.8 142.5Q299.5 142.6 299.8 145Q300.2 147.4 298.7 147.9Q297.5 148.3 292.9 150.1Q288.4 151.9 285.7 152.9Q290.1 157 290.8 162.2Q291.5 167.3 288 176.4Q284.5 185.4 278.5 194.6Q272.4 203.9 265.6 212.2Q258.8 220.6 252.2 226Q245.6 231.5 242.1 232Q238.7 232.4 235.7 230.9Q232.7 229.4 232.3 225.8Q231.8 222.2 232.6 217.1Q233.5 212.1 234.7 207.9Q235.9 203.6 239.1 195.5Q242.6 186.8 251.8 165.6Q249.8 166.2 248.7 166.3Q247.6 166.5 246.6 166.1Q245.6 165.7 245.1 165Q244.3 163.6 244.2 162.6ZM273 157.8 265.2 160.6Q264.2 162.8 262.2 167.6Q260.2 172.3 258.9 175.3Q257.6 178.2 255.7 182.9Q253.7 187.6 252.4 190.8Q251.1 194 249.5 198Q247.9 202 246.9 204.9Q245.9 207.7 245 210.5Q243.3 215.9 243.5 217.4Q243.7 218.9 244.5 218.8Q245.9 218.6 250 214.7Q254.2 210.8 259.1 204.5Q264.1 198.2 268.7 191.2Q273.3 184.2 276.1 176.8Q278.9 169.3 278.3 164.9Q277.7 160.5 273 157.8ZM342.5 78.4 345.6 78.7Q346.3 78.6 346.9 79.2Q347.4 79.8 347.5 80.4Q347.6 80.9 346.4 83.7Q345.2 86.4 343.6 89.9Q341.9 93.4 341.8 93.7Q347.4 92.6 349.8 92.3Q352.1 91.9 353.1 92.2Q354 92.4 355.3 93.7Q356.6 95.1 357.7 95.7Q358.7 96.3 358.9 97.9Q359.1 99.4 357.4 100.7Q355.7 102 353.6 102.5Q337 106.3 335.2 106.6Q330.5 116.4 322.4 136.9Q314.4 157.3 314.3 162.2Q314.3 164.4 314.5 165.8Q314.9 168.6 317.9 168.2Q320.8 167.8 324.2 165.1Q327.5 162.3 330.2 159.2Q337.4 150.9 338 150.8Q339.9 150.6 340.7 157.1Q341.2 160.7 338.3 163.9Q331.8 171.2 327.2 175.1Q322.6 178.9 317.6 179.6Q316.5 179.7 315.5 179.6Q309.6 179.3 306.4 176.5Q303.3 173.7 302.6 168.3Q302 162.9 304.1 154.8Q306.3 146.8 309.9 137.5Q315.9 122.4 322.2 109L319.5 109.7Q311.2 111.8 309.8 112L309.1 112Q307 112.3 304.9 111.7Q302.9 111.2 302.7 109.9Q302.6 108.7 303.5 107.4Q304.4 106.1 304.5 105.4Q304.8 103.8 307.8 101.4Q310.9 99 312.5 98.6Q314.2 98.3 315.7 98Q317.3 97.8 319.2 97.4Q321.1 97.1 322.1 96.9L328.6 95.8Q333.5 85.8 335.5 82.9Q337.4 80 337.8 79.7Q338.1 79.4 339.2 79.2Z"/></svg></h1>
+      <p class="lead">Гоночная игра про город Ош</p>
+    </div>
+    <div class="get">
+      <a class="btn" data-apk><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Скачать для Android</span></a>
+      <ul class="ver" data-meta aria-label="Версия и размер игры"><li><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>v0.1.1</li><li><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Alpha</li><li><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg>370 МБ</li></ul>
+    </div>
+  </div>
+</header>
+
+<main>
+<style>
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.shots img{height:auto;aspect-ratio:16/9;object-fit:cover}
+@media(max-width:640px){.shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="shots" id="shots" aria-label="Кадры из игры">
+  <img src="assets/bridge.webp" width="640" height="360" loading="lazy" alt="Зелёная машина под пешеходным мостом с надписью «Ош көпүрө»">
+  <img src="assets/mosaic.webp" width="640" height="360" loading="lazy" alt="Красное купе у каменной мозаики с орнаментом">
+  <img src="assets/mountain.webp" width="640" height="360" loading="lazy" alt="Серебристая машина на вечерней улице, позади скалистая гора">
+  <img src="assets/city-drive.webp" width="640" height="360" loading="lazy" alt="Жёлтая машина между многоэтажками">
+  <img src="assets/mural.webp" width="640" height="360" loading="lazy" alt="Белая машина у дома с муралом">
+  <img src="assets/traffic-race.webp" width="640" height="360" loading="lazy" alt="Две машины едут навстречу закату">
+</section>
+
+<style>
+.news{background:#fff;color:var(--road);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.news>img{height:100%;min-height:420px;max-height:680px;object-fit:cover;object-position:50% 60%}
+.news>div{padding:clamp(40px,6vw,88px) var(--gut) clamp(40px,6vw,88px) clamp(28px,5vw,80px);align-self:center}
+.news ol{list-style:none;margin:clamp(24px,3vw,40px) 0 0;padding:0}
+.news li+li{margin-top:28px;padding-top:24px;border-top:1px solid #d9d4d5}
+.news time{display:block;color:var(--red);font-weight:600}
+.news h3{margin:6px 0 10px;font-weight:600;font-size:21px;line-height:1.2}
+.news li:first-child h3{font-size:clamp(25px,2.6vw,32px);letter-spacing:-.015em}
+.news p{max-width:52ch}
+@media(max-width:760px){.news{grid-template-columns:1fr}.news>img{min-height:0;max-height:none;height:auto}.news>div{padding-inline:var(--gut)}}
+</style>
+<section class="news" id="news">
+  <img src="assets/cover.webp" width="512" height="512" loading="lazy" alt="Красное купе в дыму, обложка Osh Drift">
+  <div>
+    <h2>Что нового</h2>
+    <ol data-news></ol>
+  </div>
+</section>
+
+<style>
+.soon{padding:clamp(48px,7vw,96px) var(--gut)}
+.soon>p{margin-top:16px;max-width:60ch;color:var(--soft)}
+.soon ul{list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px clamp(20px,3vw,48px)}
+.soon li{color:var(--soft)}
+.soon .i{display:block;width:48px;height:48px;margin-bottom:18px;color:#ff3a30;stroke-width:1.4}
+.soon b{display:block;margin-bottom:8px;color:#fff;font-weight:600;font-size:clamp(22px,2vw,27px);line-height:1.15}
+@media(max-width:900px){.soon ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.soon ul{grid-template-columns:1fr}}
+</style>
+<section class="soon" id="soon">
+  <h2>Скоро в игре</h2>
+  <p>В полной версии ждите всю карту Оша, новые машины, улучшенную графику и реалистичную физику.</p>
+  <ul data-soon></ul>
+</section>
+
+<style>
+.req{background:#fff;color:var(--road);padding:clamp(48px,7vw,96px) var(--gut)}
+.req table{width:100%;margin-top:clamp(24px,3vw,40px);border-collapse:collapse;table-layout:fixed;text-align:left}
+.req thead th{padding:14px 16px;font-weight:600;font-size:clamp(18px,1.8vw,23px);line-height:1.2}
+.req thead th:first-child{width:25%}
+.req tbody tr{border-top:1px solid #d9d4d5}
+.req tbody th{padding:16px 16px 16px 0;font-weight:600;vertical-align:top}
+.req tbody .i{width:24px;height:24px;margin-right:12px;color:var(--red);vertical-align:-6px}
+.req td{padding:16px;vertical-align:top}
+.req tr>:nth-child(3){background:#f6f1f1}
+.req thead th:nth-child(3){color:var(--red)}
+.req p{margin-top:20px;max-width:72ch;color:#5b5355}
+@media(max-width:760px){
+.req table,.req thead,.req tbody{display:block}
+.req tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+.req thead th:first-child{display:none}
+.req thead th{padding:12px 4px 12px 6px;font-size:clamp(13px,3.6vw,18px)}
+.req tbody th{grid-column:1/-1;padding:12px 0 4px}
+.req tr>:nth-child(3){background:none}
+.req td{padding:0 4px 14px 6px;font-size:14px;line-height:1.35}
+.req td:nth-child(2),.req thead th:nth-child(2){padding-left:0}
+}
+</style>
+<section class="req" id="req">
+  <h2>Системные требования</h2>
+  <table>
+    <thead><tr><th scope="col"><span hidden>Параметр</span></th><th scope="col">Минимальные</th><th scope="col">Рекомендуемые</th><th scope="col">Высокие</th></tr></thead>
+    <tbody>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-phone"/></svg>ОС</th><td>Android 8.0 или выше</td><td>Android 10.0 или выше</td><td>Android 12.0 или выше</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-cpu"/></svg>Процессор</th><td>8-ядерный, начального уровня</td><td>Snapdragon 680 / Helio G99 или аналог</td><td>Snapdragon 7 Gen / Dimensity 8000 или аналог</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-ram"/></svg>Оперативная память</th><td>3 ГБ</td><td>4–6 ГБ</td><td>8 ГБ и выше</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg>Свободное место</th><td>2 ГБ</td><td>3 ГБ</td><td>4 ГБ</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg>Архитектура</th><td>ARM64 (arm64-v8a) / ARMv7 (armeabi-v7a)</td><td>ARM64 (arm64-v8a)</td><td>ARM64 (arm64-v8a)</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-image"/></svg>Графика</th><td>Low</td><td>Medium</td><td>High</td></tr>
+    <tr><th scope="row"><svg class="i" aria-hidden="true"><use href="#i-gauge"/></svg>Частота кадров</th><td>30 FPS</td><td>30 FPS</td><td>30 FPS</td></tr>
+    </tbody>
+  </table>
+  <p>Нужна поддержка OpenGL ES 3.0 или Vulkan, в зависимости от сборки игры. Для онлайн-режима потребуется интернет.</p>
+  <p>Требования предварительные: совместимость и скорость работы зависят от модели смартфона.</p>
+</section>
+
+<style>
+.setup{background:var(--red);padding:clamp(48px,7vw,96px) var(--gut)}
+.setup header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px}
+.setup .btn{background:#fff;color:#b90b0a}
+.setup .btn:hover{background:#ffe3e1}
+.setup .btn:not([href]){background:#8f0908;color:#fff}
+.setup ol{counter-reset:s;list-style:none;margin:clamp(28px,4vw,48px) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(24px,4vw,64px)}
+.setup li .i{position:absolute;top:18px;right:0;width:52px;height:52px;stroke-width:1.3}
+.setup li{position:relative;counter-increment:s;border-top:2px solid #fff;padding-top:18px}
+.setup li::before{content:counter(s);display:block;font-weight:600;font-size:52px;line-height:1;margin-bottom:14px}
+.setup b{display:block;font-weight:600;font-size:21px;line-height:1.25;margin-bottom:6px}
+@media(max-width:760px){.setup ol{grid-template-columns:1fr}.setup .btn{width:100%}}
+footer{padding:28px var(--gut);display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;color:var(--soft);font-size:15px}
+footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margin-block:-10px;color:#fff}
+</style>
+<section class="setup" id="setup">
+  <header><h2>Как установить</h2><a class="btn" data-apk><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Скачать для Android</span></a></header>
+  <ol>
+    <li><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><b>Скачайте игру</b>Откройте этот сайт на телефоне и нажмите «Скачать для Android».</li>
+    <li><svg class="i" aria-hidden="true"><use href="#i-allow"/></svg><b>Разрешите установку</b>Откройте скачанный файл APK. Если Android спросит, разрешите установку из этого источника.</li>
+    <li><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><b>Запустите игру</b>Это ранняя альфа, поэтому возможны ошибки.</li>
+  </ol>
+</section>
+</main>
+
+<footer>
+  <span>Copyright © 2027 Isakov Games. Все права защищены.</span>
+  <a data-tg hidden><svg class="i" aria-hidden="true"><use href="#i-telegram"/></svg>Telegram-канал</a>
+  <a href="#"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Наверх</a>
+</footer>
+
+<script src="config.js"></script>
+<script>
+{
+  const c = window.OSH_DRIFT_CONFIG || {};
+  for (const apk of document.querySelectorAll('[data-apk]')) {
+    if (c.androidUrl) {
+      apk.href = c.androidUrl;
+      apk.setAttribute('download', '');
+    } else {
+      apk.querySelector('span').textContent = 'Скоро для Android';
+    }
+  }
+  const icon = name => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const use = document.createElementNS(ns, 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.setAttribute('class', 'i');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.append(use);
+    return svg;
+  };
+  const meta = document.querySelector('[data-meta]');
+  meta.replaceChildren();
+  for (const [name, text] of [['tag', c.version], ['flask', c.stage], ['disk', c.size]]) {
+    if (!text) continue;
+    const li = document.createElement('li');
+    li.append(icon(name), text);
+    meta.append(li);
+  }
+  meta.hidden = !meta.children.length;
+  if (c.telegramUrl) {
+    for (const tg of document.querySelectorAll('[data-tg]')) {
+      tg.href = c.telegramUrl;
+      tg.target = '_blank';
+      tg.rel = 'noopener';
+      tg.hidden = false;
+    }
+  }
+  const el = (tag, text) => Object.assign(document.createElement(tag), {textContent: text});
+  const list = document.querySelector('[data-news]');
+  for (const n of c.news || []) {
+    const li = document.createElement('li');
+    li.append(el('time', n.date), el('h3', n.title), el('p', n.text));
+    list.append(li);
+  }
+  const soon = document.querySelector('[data-soon]');
+  for (const s of c.soon || []) {
+    const li = document.createElement('li');
+    if (s.icon) li.append(icon(s.icon));
+    li.append(el('b', s.title), s.text);
+    soon.append(li);
+  }
+  document.querySelector('#soon').hidden = !soon.children.length;
+  if (!list.children.length) {
+    document.querySelector('#news').hidden = true;
+    document.querySelector('a[href="#news"]').hidden = true;
+  }
+}
+</script>
+</body>
+</html>
