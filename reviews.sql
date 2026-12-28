@@ -1,6 +1,6 @@
 -- Оценки и отзывы для сайта Osh Drift (Supabase: SQL Editor -> Run)
--- Звёзды учитываются сразу. Текст отзыва виден на сайте после того,
--- как в таблице reviews поставлена галочка approved.
+-- Оценки и отзывы видны на сайте сразу. Чтобы скрыть отзыв,
+-- снимите в таблице reviews галочку approved.
 
 create table if not exists public.reviews (
   id         uuid primary key default gen_random_uuid(),
@@ -8,7 +8,7 @@ create table if not exists public.reviews (
   stars      smallint not null check (stars between 1 and 5),
   name       text not null default '' check (char_length(name) <= 40),
   body       text not null default '' check (char_length(body) <= 500),
-  approved   boolean not null default false,
+  approved   boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -54,11 +54,10 @@ begin
     raise exception 'too_many';
   end if;
   insert into public.review_hits (ip_hash) values (v_hash);
-  insert into public.reviews as r (device, stars, name, body)
+  insert into public.reviews (device, stars, name, body)
   values (p_device, p_stars, v_name, v_body)
   on conflict (device) do update set
-    stars = excluded.stars, name = excluded.name, body = excluded.body,
-    approved = r.approved and r.name = excluded.name and r.body = excluded.body;
+    stars = excluded.stars, name = excluded.name, body = excluded.body;
 end;
 $$;
 
