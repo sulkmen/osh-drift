@@ -54,7 +54,7 @@ p{margin:0}
 .ver li{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border:2px solid #fff;border-radius:6px;background:rgba(35,31,33,.6);font-weight:600;font-size:17px;white-space:nowrap}
 .ver li:first-child{background:#fff;color:var(--road)}
 .ver li:first-child .i{color:var(--red)}
-.facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;width:100%}
+.facts{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;width:0;min-width:100%}
 .facts:not(:has(>:not([hidden]))){display:none}
 .facts>*{display:flex;align-items:center;gap:8px;min-height:32px;font-weight:600;font-size:16px;text-decoration:none}
 .score:hover{text-decoration:underline}
@@ -95,6 +95,7 @@ p{margin:0}
       <div class="facts">
         <span data-downloads hidden></span>
         <a class="score" href="#reviews" hidden></a>
+        <span data-online hidden></span>
       </div>
     </div>
   </div>
@@ -400,6 +401,27 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
       if (!res.ok) throw new Error(text);
       return text ? JSON.parse(text) : null;
     };
+    // Сейчас на сайте: открытая страница раз в 40 секунд сообщает о себе, см. online.sql
+    const online = $('[data-online]');
+    let visitor = '', last = 0;
+    try { visitor = localStorage.getItem('osh-drift-visitor') || ''; } catch {}
+    if (!visitor) {
+      visitor = crypto.randomUUID();
+      try { localStorage.setItem('osh-drift-visitor', visitor); } catch {}
+    }
+    const ping = async () => {
+      if (document.hidden || Date.now() - last < 15000) return;
+      last = Date.now();
+      try {
+        const n = await call('ping_online', {p_visitor: visitor});
+        online.replaceChildren(icon('online'), n.toLocaleString('ru') + ' ' + plural(n, 'человек', 'человека', 'человек') + ' сейчас на сайте');
+        online.hidden = n < 1;
+      } catch { online.hidden = true; }
+    };
+    ping();
+    setInterval(ping, 40000);
+    document.addEventListener('visibilitychange', ping);
+
     // Одно устройство, одна оценка: её можно изменить, но не добавить вторую
     let mine = {};
     try { mine = JSON.parse(localStorage.getItem('osh-drift-review')) || {}; } catch {}
