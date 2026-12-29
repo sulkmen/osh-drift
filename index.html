@@ -96,6 +96,8 @@ p{margin:0}
 .get{display:grid;gap:12px;justify-items:start}
 .get .btn{width:100%}
 .get .alt{background:rgba(35,31,33,.6);border:2px solid #fff}
+.two{display:grid;line-height:1.15;text-align:left}
+.two small{margin-top:2px;font-size:15px;font-weight:500}
 .get .alt:hover{background:#fff;color:var(--road)}
 .ios .get [data-play]{order:-1;background:var(--red);border:0;color:#fff}
 .ios .get [data-play]:hover{background:#b90b0a}
@@ -152,7 +154,7 @@ p{margin:0}
     </div>
     <div class="get">
       <a class="btn" data-apk><svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span>Скачать для Android</span></a>
-      <a class="btn alt" data-play hidden><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span>Играть в браузере</span></a>
+      <a class="btn alt" data-play hidden><svg class="i" aria-hidden="true"><use href="#i-play"/></svg><span class="two"><span>Играть в браузере</span> <small>для iPhone и компьютера</small></span></a>
       <ul class="ver" data-meta aria-label="Версия и размер игры"><li><svg class="i" aria-hidden="true"><use href="#i-tag"/></svg>v0.2.0</li><li><svg class="i" aria-hidden="true"><use href="#i-flask"/></svg>Alpha</li><li><svg class="i" aria-hidden="true"><use href="#i-disk"/></svg>381 МБ</li></ul>
       <div class="facts">
         <span data-downloads hidden></span>
@@ -353,8 +355,8 @@ footer a{display:inline-flex;align-items:center;gap:8px;padding-block:10px;margi
   </div>
 </footer>
 
-<script src="config.js?v=20261229d"></script>
-<script src="lang.js?v=20261229d"></script>
+<script src="config.js?v=20261229e"></script>
+<script src="lang.js?v=20261229e"></script>
 <script>
 {
   const c = window.OSH_DRIFT_CONFIG || {};
