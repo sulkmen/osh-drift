@@ -2,6 +2,15 @@
    Впишите номер счётчика Яндекс Метрики в ID. Пока номера нет, вопрос не появляется и ничего не отправляется. */
 (() => {
   'use strict';
+  // Игрок вернулся после входа через Google: убираем код из адреса, чтобы он не попал в статистику. Его заберёт игра
+  try {
+    const u = new URL(location.href), h = new URLSearchParams(u.hash.slice(1)), code = u.searchParams.get('code'), error = u.searchParams.get('error') || h.get('error');
+    if (/^\/play(\/|$)/.test(u.pathname) && (code || error)) {
+      if (code) sessionStorage.setItem('osh-drift-code', code); else sessionStorage.setItem('osh-drift-code-error', error);
+      ['code', 'error', 'error_code', 'error_description'].forEach(k => u.searchParams.delete(k)); u.hash = '';
+      history.replaceState(null, '', u);
+    }
+  } catch (e) {}
   const ID = '116269995';                                  // например '101234567'
   if (!/^\d+$/.test(ID)) return;
 
