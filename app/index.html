@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Вход в Osh Drift</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#231f21">
+<style>
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-cyrillic-ext.woff2) format("woff2");unicode-range:U+0460-048F,U+0492-04AF,U+04B2-052F}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:dark;--soft:#d3cccd;--red:#d8110f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;background:#231f21;color:#fff;font:400 18px/1.5 "Golos Text",system-ui,sans-serif;display:grid;place-items:center;padding:24px 20px}
+main{width:min(100%,440px)}
+img{display:block;width:132px;height:auto;margin-bottom:28px}
+h1{margin:0 0 10px;font-weight:700;font-size:30px;line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0 0 22px;color:var(--soft)}
+button,a.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:60px;padding:0 24px;border:0;border-radius:8px;background:var(--red);color:#fff;font:600 20px/1.2 "Golos Text",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button.done{background:#fff;color:#231f21}
+.ky{margin:26px 0 0;padding-top:20px;border-top:1px solid #ffffff2b;font-size:16px}
+textarea{width:100%;margin-top:14px;padding:12px;border-radius:8px;border:2px solid #fff;background:none;color:#fff;font:400 16px/1.4 monospace}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <img src="../assets/logo.webp" width="360" height="216" alt="Osh Drift">
+  <div id="yes" hidden>
+    <h1 id="head">Почти готово</h1>
+    <p id="text">Скопируйте код и вернитесь в игру. Она войдёт в ваш аккаунт сама.</p>
+    <button type="button" id="copy">Скопировать код</button>
+    <textarea id="code" rows="2" readonly hidden aria-label="Код"></textarea>
+    <p class="ky" lang="ky" id="ky">Кодду көчүрүп, оюнга кайтыңыз. Оюн аккаунтуңузга өзү кирет.</p>
+  </div>
+  <div id="no" hidden>
+    <h1>Войти не получилось</h1>
+    <p>Вернитесь в игру и нажмите «Войти через Google» ещё раз.</p>
+    <a class="go" href="../">На сайт игры</a>
+    <p class="ky" lang="ky">Кирүү болбой калды. Оюнга кайтып, «Google аркылуу кирүү» баскычын дагы бир жолу басыңыз.</p>
+  </div>
+</main>
+<script>
+// Сюда Google возвращает игрока Android-версии. Код одноразовый и подходит только телефону, с которого начали вход.
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id), code = new URLSearchParams(location.search).get('code') || '';
+  history.replaceState(null, '', location.pathname);
+  if (!/^[\w-]{16,200}$/.test(code)) { $('no').hidden = false; return; }
+  const text = 'oshdrift-login:' + code;
+  $('yes').hidden = false;
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const t = $('code'); t.hidden = false; t.value = text; t.focus(); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (x) {}
+      if (!ok) { $('text').textContent = 'Скопируйте этот код и вернитесь в игру.'; return; }
+      t.hidden = true;
+    }
+    $('head').textContent = 'Код скопирован';
+    $('text').textContent = 'Теперь откройте игру Osh Drift: она уже ждёт вас.';
+    $('ky').textContent = 'Код көчүрүлдү. Эми Osh Drift оюнун ачыңыз.';
+    $('copy').textContent = 'Готово, вернитесь в игру'; $('copy').className = 'done';
+  };
+})();
+</script>
+</body>
+</html>
