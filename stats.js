@@ -12,9 +12,9 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) {} }
   };
   const TEXT = {
-    ru: ['Можно собирать статистику?', 'Она покажет, на каких телефонах игра тормозит или не загружается. Яндекс Метрика получит IP-адрес, данные об устройстве и события на сайте и в игре. Имя и отзывы мы туда не отправляем.', 'Нет', 'Можно'],
-    ky: ['Статистика чогултсак болобу?', 'Ал оюн кайсы телефондордо жай иштеп же жүктөлбөй жатканын көрсөтөт. Яндекс Метрика IP-даректи, түзмөк тууралуу маалыматты, сайттагы жана оюндагы окуяларды алат. Атыңызды жана пикирлериңизди ал жакка жөнөтпөйбүз.', 'Жок', 'Болот'],
-    en: ['Can we collect statistics?', 'They show which phones the game lags or fails to load on. Yandex Metrica will receive your IP address, device data and events on the site and in the game. We do not send your name or reviews.', 'No', 'Allow']
+    ru: ['Можно собирать статистику?', 'Она покажет, на каких телефонах игра тормозит или не загружается. Яндекс Метрика получит IP-адрес, данные об устройстве и события на сайте и в игре. Имя и отзывы мы туда не отправляем.', 'Нет', 'Можно', 'Подробнее'],
+    ky: ['Статистика чогултсак болобу?', 'Ал оюн кайсы телефондордо жай иштеп же жүктөлбөй жатканын көрсөтөт. Яндекс Метрика IP-даректи, түзмөк тууралуу маалыматты, сайттагы жана оюндагы окуяларды алат. Атыңызды жана пикирлериңизди ал жакка жөнөтпөйбүз.', 'Жок', 'Болот', 'Толугураак'],
+    en: ['Can we collect statistics?', 'They show which phones the game lags or fails to load on. Yandex Metrica will receive your IP address, device data and events on the site and in the game. We do not send your name or reviews.', 'No', 'Allow', 'Read more']
   };
   const lang = () => { const l = game ? (store.get('osh-drift-lang') || navigator.language || 'ru').slice(0, 2).toLowerCase() : root.lang; return TEXT[l] || (game ? TEXT.en : TEXT.ru); };
 
@@ -84,9 +84,10 @@
     if (card) return;
     card = document.createElement('section');
     card.className = 'stats-ask'; card.setAttribute('aria-labelledby', 'stats-title');
-    const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'), no = document.createElement('button'), yes = document.createElement('button');
-    h.id = 'stats-title'; no.type = yes.type = 'button'; row.append(no, yes); card.append(h, p, row);
-    const fill = () => [h, p, no, yes].forEach((el, i) => { el.textContent = lang()[i]; });
+    const h = document.createElement('h2'), p = document.createElement('p'), row = document.createElement('div'), no = document.createElement('button'), yes = document.createElement('button'), more = document.createElement('a');
+    more.href = '/terms.html#stats'; more.target = '_blank';
+    h.id = 'stats-title'; no.type = yes.type = 'button'; row.append(no, yes); card.append(h, p, more, row);
+    const fill = () => [h, p, no, yes, more].forEach((el, i) => { el.textContent = lang()[i]; });
     fill(); new MutationObserver(fill).observe(root, {attributes: true, attributeFilter: ['lang']});
     no.onclick = () => { store.set(KEY, 'no'); store.del('osh-drift-run'); close(); if (on) location.reload(); };
     yes.onclick = () => { store.set(KEY, 'yes'); close(); begin(); };
@@ -98,6 +99,7 @@
   css.textContent = `.stats-ask{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));box-sizing:border-box;width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:18px 20px 20px;background:#231f21;color:#fff;border:1px solid #6b6467;border-radius:10px;font-size:15px;line-height:1.4;text-align:left;touch-action:manipulation}
 .stats-ask h2{margin:0 0 6px;font:inherit;font-weight:700;font-size:18px;line-height:1.25;letter-spacing:0;text-transform:none}
 .stats-ask p{margin:0;max-width:none;color:#e6e0e1}
+.stats-ask a{display:inline-block;padding:6px 0;margin-bottom:-6px;color:#fff;text-underline-offset:3px}
 .stats-ask div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .stats-ask button{min-height:44px;padding:0 12px;border:2px solid #fff;border-radius:6px;background:none;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 .stats-ask button:hover{background:#fff;color:#231f21}
