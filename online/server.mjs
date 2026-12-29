@@ -1,0 +1,211 @@
+// Сервер онлайн-режима Osh Drift. Node 18+, нужен только пакет ws. Ставится скриптом install.sh.
+// Открытые серверы «Ош 1…4» и свои комнаты по коду, до 50 человек в каждой. Ничего не пишет на диск: ни имён, ни сообщений, ни адресов.
+import http from 'node:http';
+import {watchFile} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {WebSocketServer} from 'ws';
+
+const E = process.env, PORT = +E.PORT || 8787;
+const ORIGINS = (E.ORIGINS || 'https://oshdrift.com.kg,https://www.oshdrift.com.kg').split(',');
+const SUPA_URL = E.SUPA_URL || 'https://qhupzfeaqykkrtfymxqj.supabase.co', SUPA_KEY = E.SUPA_KEY || 'sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI';
+const OPEN = +E.OPEN || 4, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 40, TOTAL = +E.TOTAL || 400, PER_IP = +E.PER_IP || 80;
+const STATE = 19, TICK = 100, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
+
+// ---------- имя: те же правила, что в чате (chat.sql)
+const LATIN = {'ё': 'е', a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', b: 'в', h: 'н', 0: 'о', 3: 'з', '@': 'а'};
+const BAD = [/^(на|по|о|ни|до|за|вы|от|при|а|не)?ху[йеяию]/, /^(за|вы|у|на|по|от|до|под|раз|съ|въ|об|долбо|разъ|при|недо)?еб(а[лнтш]|ан|и|л[аиоя]|н[уиоя]|у[тчщ]|ыв|е[тнм]|ок|о[пш])/, /пизд/, /^бля([дт]|$|ха)/,
+  /^мудак|^мудил|^мудо/, /^пид[оа]р|^педик/, /^сук[аиуо]?$|^сучк|^сучар/, /^г[ао]ндон|^шлюх|^проститут|^залуп|^дроч|^шалав|^чмо$|^ублюд|^мраз/,
+  /^с[иы]кт|^с[иы]г[еи]й|^с[иы]г[еи]м|^с[иы]гип|^с[иы]кей|^кота[кг]|^котог|^котунд?у?$|^көт([үо]|$)/, /^жалап|^жалеп|^энеңди|^эненди|^амыңды|^амынды|^аминди|^джалап|д[оа]лба?[йо]*[её]б/];
+const BAD_LATIN = /(fuck|bitch|nigg|pussy)|^(shit|cunt|dick|suka|blya|blyat|siktir|sikt)/;
+const OWNER = /(isakov ?games|исаков ?геймс|admin|админ|moder|модер|support|поддержк|osh ?drift|ош ?дрифт)/;
+function cleanName(v) {
+  let s = String(v || '').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim();
+  s = [...s].slice(0, 12).join('');
+  if (s.length < 2 || OWNER.test(s.toLowerCase()) || /\.(com|ru|kg|kz|net|org|me|gg|io)\b|https?:|t\.me|(\d[ ()+.\-]*){9,}/i.test(s)) return '';
+  return mask(s);
+}
+function mask(s) {
+  return s.split(' ').map(w => {
+    const low = w.toLowerCase(), n = [...low].map(c => LATIN[c] || c).join('').replace(/[^\p{L}\p{N}]/gu, '');
+    return BAD.some(r => r.test(n)) || BAD_LATIN.test(low) ? [...w][0] + '***' : w;
+  }).join(' ');
+}
+// ---------- сообщение в чат комнаты: те же правила, что в общем чате
+function cleanText(v) {
+  const s = String(v || '').replace(/[\p{Cc}\p{Cf}\p{Z}\s]+/gu, ' ').trim();
+  if (!s || [...s].length > 90) return {error: 'text'};
+  if (/(https?:|www\.|t\.me|wa\.me|[\p{L}\p{N}]\.(com|ru|kg|kz|net|org|me|gg|io|link|site|xyz)(?![\p{L}\p{N}]))/iu.test(s) || /@[\p{L}\p{N}_]{4,}/u.test(s)) return {error: 'link'};
+  if (/(\d[ ()+.\-]*){9,}/.test(s)) return {error: 'phone'};
+  return {text: mask(s)};
+}
+const num = (v, max) => { v = Math.trunc(Number(v)); return v >= 0 && v <= max ? v : 0; };
+
+const rooms = new Map(), all = new Set(), kicked = new Map();
+const makeRoom = (code, open) => { const r = {code, open, list: new Map(), hot: false}; rooms.set(code, r); return r; };
+for (let i = 1; i <= OPEN; i++) makeRoom('s' + i, true);
+
+const text = (p, m) => { try { p.ws.send(JSON.stringify(m)); } catch (e) {} };
+const tell = (room, m, skip) => { const s = JSON.stringify(m); for (const q of room.list.values()) if (q !== skip) try { q.ws.send(s); } catch (e) {} };
+const refuse = (ws, why) => { try { ws.send(JSON.stringify({t: 'no', why})); ws.close(4000, why); } catch (e) {} };
+
+function frame(list) {
+  const b = Buffer.alloc(2 + list.length * (STATE + 1)); b[0] = 2; b[1] = list.length;
+  list.forEach((q, i) => { b[2 + i * (STATE + 1)] = q.id; q.state.copy(b, 3 + i * (STATE + 1)); });
+  return b;
+}
+
+function leave(p) {
+  if (!p.room) return;
+  const r = p.room; p.room = null; r.list.delete(p.id);
+  for (const q of r.list.values()) { q.sentTo.delete(p.id); q.mutedBy.delete(p.id); }
+  if (r.list.size) tell(r, {t: '-', id: p.id}); else if (!r.open) rooms.delete(r.code);
+}
+
+// Место на полном сервере: освобождает тот, кто дольше всех стоит, но не меньше пяти минут
+function makePlace(r) {
+  if (r.list.size < SEATS) return true;
+  const now = Date.now(); let old = null;
+  for (const q of r.list.values()) if (now - q.moved > AWAY && (!old || q.moved < old.moved)) old = q;
+  if (!old) return false;
+  leave(old); refuse(old.ws, 'away'); return true;
+}
+
+function hello(p, m) {
+  if (p.room) return;
+  if (m.v !== 1) return refuse(p.ws, 'old');
+  const until = kicked.get(p.ip); if (until > Date.now()) return refuse(p.ws, 'kick');
+  if ([...all].filter(q => q.room).length >= TOTAL) return refuse(p.ws, 'full');
+  let r = null; const code = String(m.room || '');
+  if (/^(\d{4}|s\d+)$/.test(code)) {
+    r = rooms.get(code);
+    if (!r && m.back && /^\d{4}$/.test(code) && rooms.size < OPEN + PRIVATE) r = makeRoom(code, false);
+    if (!r) return refuse(p.ws, 'room');
+    if (!makePlace(r)) return refuse(p.ws, 'packed');
+  } else if (m.make) {
+    if (rooms.size >= OPEN + PRIVATE) return refuse(p.ws, 'full');
+    let c; do c = String(1000 + Math.floor(Math.random() * 9000)); while (rooms.has(c));
+    r = makeRoom(c, false);
+  } else {
+    // Быстрая игра: туда, где людей больше, но ещё просторно
+    const open = [...rooms.values()].filter(q => q.open && q.list.size < SEATS);
+    r = open.filter(q => q.list.size < SEATS * 0.9).sort((a, b) => b.list.size - a.list.size)[0] || open.sort((a, b) => a.list.size - b.list.size)[0];
+    if (!r) r = [...rooms.values()].filter(q => q.open).find(makePlace);
+    if (!r) return refuse(p.ws, 'full');
+  }
+  let id = 1; while (r.list.has(id)) id++;
+  Object.assign(p, {id, room: r, moved: Date.now(), card: {id, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6)}});
+  const who = [...r.list.values()]; r.list.set(id, p);
+  text(p, {t: 'in', id, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.card)});
+  const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
+  tell(r, {t: '+', ...p.card}, p);
+}
+
+// Писать могут вошедшие через Google. Пропуск проверяет Supabase (функция room_chat_pass), там же видно, не закрыт ли чат и кто автор игры
+async function auth(p, token) {
+  let why = 'login', j = {};
+  try {
+    const r = await fetch(SUPA_URL + '/rest/v1/rpc/room_chat_pass', {method: 'POST', headers: {apikey: SUPA_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, body: '{}', signal: AbortSignal.timeout(8000)});
+    j = r.ok ? await r.json() : {}; if (j.ok) why = ''; else if (j.error) why = j.error;
+  } catch (e) { why = 'net'; }
+  p.talk = !why; p.why = why; p.boss = !why && !!j.admin;
+  if (why && why !== 'ban') p.pass = null;
+  if (p.boss) text(p, {t: 'boss'});
+}
+
+async function say(p, x) {
+  if (p.pass) await p.pass;
+  if (!p.room) return;
+  const no = why => text(p, {t: 'err', why}), now = Date.now();
+  if (!p.talk) return no(p.why || 'login');
+  if (p.silent > now) return no('quiet');
+  p.said = p.said.filter(q => now - q.at < 30000);
+  if (!p.boss && (p.said.length >= 8 || p.said.some(q => now - q.at < 1500))) return no('slow');
+  const c = cleanText(x); if (c.error) return no(c.error);
+  if (p.said.some(q => q.x === c.text)) return no('same');
+  p.said.push({at: now, x: c.text});
+  tell(p.room, {t: 'say', id: p.id, x: c.text, ...(p.boss && {a: 1})});
+}
+
+function word(p, j) {
+  if (j.t === 'hi') return hello(p, j);
+  if (!p.room) return;
+  if (j.t === 'auth' && !p.pass) p.pass = auth(p, String(j.k || ''));
+  if (j.t === 'say') say(p, j.x);
+  const q = p.room.list.get(num(j.id, 255)); if (!q || q === p) return;
+  // Четверо вошедших скрыли игрока: он десять минут молчит для всех
+  if (j.t === 'mute' && p.talk && !q.boss) { if (j.on) q.mutedBy.add(p.id); else q.mutedBy.delete(p.id); if (q.mutedBy.size >= VOTES) { q.silent = Date.now() + SILENCE; q.mutedBy.clear(); } }
+  if (j.t === 'kick' && p.boss && !q.boss) { kicked.set(q.ip, Date.now() + 3600000); leave(q); refuse(q.ws, 'kick'); }
+}
+
+function state(p, m) {
+  const now = Date.now();
+  if (now - p.t0 > 1000) { p.t0 = now; p.n = 0; }
+  if (++p.n > 14) { if (p.n > 60) p.ws.close(4002, 'fast'); return; }
+  if (!p.room || m.length !== STATE + 1 || m[0] !== 1) return;
+  const x = m.readFloatLE(2), y = m.readFloatLE(6); if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (!p.state || Math.hypot(x - p.x, y - p.y) > 3) { p.moved = now; p.x = x; p.y = y; }
+  p.state = Buffer.from(m.subarray(1)); p.px = x; p.py = y; p.stamp = now; p.fresh = true; p.room.hot = true;
+}
+
+// Десять раз в секунду: каждому свежие машины рядом с ним, а дальние реже, только для карты и списка
+function tick() {
+  const now = Date.now();
+  for (const r of rooms.values()) {
+    if (!r.hot) continue; r.hot = false;
+    const list = [...r.list.values()].filter(q => q.state); let later = false;
+    for (const p of r.list.values()) {
+      if (p.ws.bufferedAmount > 65536) continue;       // у телефона плохая связь: не копим старое
+      const out = [];
+      for (const q of list) {
+        if (q === p) continue;
+        const was = p.sentTo.get(q.id) || 0; if (was >= q.stamp) continue;
+        if (p.state && Math.hypot(q.px - p.px, q.py - p.py) > NEAR && now - was < FAR_EVERY) { later = true; continue; }
+        out.push(q); p.sentTo.set(q.id, now);
+      }
+      if (out.length) try { p.ws.send(frame(out)); } catch (e) {}
+    }
+    if (later) r.hot = true;
+  }
+}
+
+function sweep() {
+  const now = Date.now();
+  for (const p of all) if (now - p.at > (p.room ? IDLE : 10000)) { leave(p); p.ws.terminate(); }
+  for (const [ip, t] of kicked) if (t < now) kicked.delete(ip);
+}
+
+const server = http.createServer((q, r) => {
+  const o = q.headers.origin; if (ORIGINS.includes(o)) r.setHeader('Access-Control-Allow-Origin', o);
+  r.setHeader('Vary', 'Origin'); r.setHeader('Cache-Control', 'no-store'); r.setHeader('Content-Type', 'application/json');
+  if (q.url === '/servers') return r.end(JSON.stringify({max: SEATS, list: [...rooms.values()].filter(x => x.open).map(x => ({id: x.code, p: x.list.size}))}));
+  if (q.url === '/health') return r.end(JSON.stringify({ok: true, players: [...all].filter(p => p.room).length, rooms: rooms.size, up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1048576), load: +load.toFixed(3)}));
+  r.statusCode = 404; r.end('{}');
+});
+const wss = new WebSocketServer({noServer: true, maxPayload: 4096, perMessageDeflate: false});
+server.on('upgrade', (q, sock, head) => {
+  sock.on('error', () => {});
+  const ip = String(q.headers['x-forwarded-for'] || '').split(',').pop().trim() || q.socket.remoteAddress || '';
+  let same = 0; for (const p of all) if (p.ip === ip) same++;
+  if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
+  wss.handleUpgrade(q, sock, head, ws => {
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, mutedBy: new Set(), sentTo: new Map()};
+    all.add(p);
+    ws.on('message', (m, bin) => {
+      p.at = Date.now();
+      if (bin) return state(p, m);
+      if (++p.n > 60) return ws.close(4002, 'fast');
+      let j; try { j = JSON.parse(m); } catch (e) { return; }
+      if (j && typeof j === 'object') word(p, j);
+    });
+    ws.on('close', () => { all.delete(p); leave(p); });
+    ws.on('error', () => {});
+  });
+});
+
+let load = 0, cpu = process.cpuUsage();
+setInterval(tick, TICK); setInterval(sweep, 5000);
+setInterval(() => { const c = process.cpuUsage(cpu); cpu = process.cpuUsage(); load = (c.user + c.system) / 10e6; }, 10000);
+// Пришло обновление файла: закрыться, служба запустит новую версию, игроки подключатся сами
+if (E.WATCH) watchFile(fileURLToPath(import.meta.url), {interval: 5000}, () => { for (const p of all) p.ws.close(1012, 'update'); setTimeout(() => process.exit(0), 500); });
+process.on('uncaughtException', e => console.error(e)); process.on('unhandledRejection', e => console.error(e));
+server.listen(PORT, E.HOST || '127.0.0.1', () => console.log('Osh Drift online', PORT));
