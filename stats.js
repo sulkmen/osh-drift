@@ -2,7 +2,7 @@
    Впишите номер счётчика Яндекс Метрики в ID. Пока номера нет, вопрос не появляется и ничего не отправляется. */
 (() => {
   'use strict';
-  const ID = '';                                  // например '101234567'
+  const ID = '116269995';                                  // например '101234567'
   if (!/^\d+$/.test(ID)) return;
 
   const KEY = 'osh-drift-stats', game = /^\/play(\/|$)/.test(location.pathname), root = document.documentElement;
@@ -26,7 +26,7 @@
     window.ym = window.ym || function () { (window.ym.a = window.ym.a || []).push(arguments); };
     window.ym.l = +new Date();
     const s = document.createElement('script');
-    s.async = true; s.src = 'https://mc.yandex.ru/metrika/tag.js'; document.head.append(s);
+    s.async = true; s.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + ID; document.head.append(s);
     // Без записи экрана (вебвизора), карты кликов и слежения за ссылками
     window.ym(ID, 'init', {webvisor: false, clickmap: false, trackLinks: false, accurateTrackBounce: true});
     game ? watchGame() : watchSite();
