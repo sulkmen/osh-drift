@@ -109,11 +109,12 @@
     return r.json();
   }
 
+  let fails = 0;
   async function poll() {
     if (!cfg || busy || document.hidden) return;
     busy = true;
     try {
-      const d = await call('get_chat', {p_after: last});
+      const d = await call('get_chat', {p_after: last}); fails = 0;
       admin = d.a;
       const end = open && low(); let gone = false, got = false;
       for (const m of d.m) { last = Math.max(last, m.i); if (!muted.has(m.i)) { if (open) { blankOff(); add(m); } shown.set(m.i, m); got = got || !m.me; } }
@@ -121,10 +122,11 @@
       while (shown.size > 150) { shown.delete(shown.keys().next().value); gone = true; }
       if (open) { if (gone) redraw(); state(); blank(); if (end) { if (d.m.length) bottom(); } else if (got) fresh.hidden = false; store.set(READ, last); }
       host('unread', open ? 0 : [...shown.values()].filter(m => !m.me && m.i > (+store.get(READ) || 0)).length);
-    } catch (e) { if (open) state(true); }
+    } catch (e) { fails = Math.min(6, fails + 1); if (open) state(true); }
     busy = false;
   }
-  function loop() { clearTimeout(timer); timer = setTimeout(async () => { await poll(); loop(); }, open ? 4000 : 40000); }
+  // База не отвечает: спрашиваем всё реже, чтобы не добить её
+  function loop() { clearTimeout(timer); timer = setTimeout(async () => { await poll(); loop(); }, Math.max(open ? 6000 : 180000, fails && Math.min(300000, 10000 * 2 ** fails) * (0.7 + Math.random() * 0.6))); }
 
   // ---------- окно
   const bottom = () => { list.scrollTop = list.scrollHeight; };
