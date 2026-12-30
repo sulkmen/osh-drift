@@ -10,6 +10,8 @@ const ORIGINS = (E.ORIGINS || 'https://oshdrift.com.kg,https://www.oshdrift.com.
 const SUPA_URL = E.SUPA_URL || 'https://qhupzfeaqykkrtfymxqj.supabase.co', SUPA_KEY = E.SUPA_KEY || 'sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI';
 const OPEN = +E.OPEN || 4, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 40, TOTAL = +E.TOTAL || 400, PER_IP = +E.PER_IP || 80;
 const STATE = 19, TICK = 100, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
+// ГАИ: игроки-инспекторы ловят гонщиков за скорость и дрифт. Скорости в м/с, расстояния в метрах, время в мс
+const LIMIT = 64 / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
 
 // ---------- имя: те же правила, что в чате (chat.sql)
 const LATIN = {'ё': 'е', a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', b: 'в', h: 'н', 0: 'о', 3: 'з', '@': 'а'};
@@ -38,6 +40,8 @@ function cleanText(v) {
   if (/(\d[ ()+.\-]*){9,}/.test(s)) return {error: 'phone'};
   return {text: mask(s)};
 }
+const copsMax = (r, n) => r.open ? Math.max(1, Math.ceil(n / 4)) : Math.max(1, Math.floor(n / 2));
+const copPlace = r => [...r.list.values()].filter(q => q.cop).length < copsMax(r, r.list.size + 1);
 const num = (v, max) => { v = Math.trunc(Number(v)); return v >= 0 && v <= max ? v : 0; };
 
 const rooms = new Map(), all = new Set(), kicked = new Map();
@@ -72,7 +76,7 @@ function makePlace(r) {
 
 function hello(p, m) {
   if (p.room) return;
-  if (m.v !== 1) return refuse(p.ws, 'old');
+  if (m.v !== 2) return refuse(p.ws, 'old');
   const until = kicked.get(p.ip); if (until > Date.now()) return refuse(p.ws, 'kick');
   if ([...all].filter(q => q.room).length >= TOTAL) return refuse(p.ws, 'full');
   let r = null; const code = String(m.room || '');
@@ -88,14 +92,16 @@ function hello(p, m) {
   } else {
     // Быстрая игра: туда, где людей больше, но ещё просторно
     const open = [...rooms.values()].filter(q => q.open && q.list.size < SEATS);
+    if (m.k) { const free = open.filter(copPlace); if (free.length) open.splice(0, open.length, ...free); }
     r = open.filter(q => q.list.size < SEATS * 0.9).sort((a, b) => b.list.size - a.list.size)[0] || open.sort((a, b) => a.list.size - b.list.size)[0];
     if (!r) r = [...rooms.values()].filter(q => q.open).find(makePlace);
     if (!r) return refuse(p.ws, 'full');
   }
+  const cop = !!m.k && (!!m.back || copPlace(r));
   let id = 1; while (r.list.has(id)) id++;
-  Object.assign(p, {id, room: r, moved: Date.now(), card: {id, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6)}});
+  Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6)}});
   const who = [...r.list.values()]; r.list.set(id, p);
-  text(p, {t: 'in', id, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.card)});
+  text(p, {t: 'in', id, k: cop ? 1 : 0, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.want ? {...q.card, w: [q.want.why, q.want.v, q.want.sum]} : q.card)});
   const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
   tell(r, {t: '+', ...p.card}, p);
 }
@@ -144,6 +150,7 @@ function state(p, m) {
   if (!p.room || m.length !== STATE + 1 || m[0] !== 1) return;
   const x = m.readFloatLE(2), y = m.readFloatLE(6); if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   if (!p.state || Math.hypot(x - p.x, y - p.y) > 3) { p.moved = now; p.x = x; p.y = y; }
+  if (p.state && Math.hypot(x - p.px, y - p.py) > 90 + (now - p.stamp) / 1000 * 90) p.leap = now;      // «К нему»: сразу после прыжка не ловим
   p.state = Buffer.from(m.subarray(1)); p.px = x; p.py = y; p.stamp = now; p.fresh = true; p.room.hot = true;
 }
 
@@ -168,6 +175,48 @@ function tick() {
   }
 }
 
+// Где машина сейчас: последнее присланное место плюс скорость
+function look(p, now) {
+  const b = p.state, vx = b.readInt16LE(11) / 100, vy = b.readInt16LE(13) / 100, t = Math.min(1.2, (now - p.stamp) / 1000), v = Math.hypot(vx, vy);
+  const h = b.readInt16LE(9) / 32767 * Math.PI, along = vx * Math.cos(h) + vy * Math.sin(h), side = Math.abs(-vx * Math.sin(h) + vy * Math.cos(h));
+  return {p, x: p.px + vx * t, y: p.py + vy * t, v, low: b[0] & 4, drift: v > 7 && along > 0 && side / v > 0.35};
+}
+const fine = v => { const over = v * 3.6 - 60; return over <= 20 ? 300 : over <= 40 ? 500 : 1000; };
+
+// Радар, погоня и штрафы. Нарушил рядом с ГАИ: в розыске. Инспектор продержался рядом четыре секунды: штраф. Двенадцать секунд никого из ГАИ поблизости: ушёл
+function police() {
+  const now = Date.now();
+  for (const r of rooms.values()) {
+    const all = [...r.list.values()].filter(q => q.state), cops = all.filter(q => q.cop).map(q => look(q, now));
+    for (const p of all) {
+      if (p.cop || (!cops.length && !p.want)) continue;
+      const me = look(p, now); let best = null, d = 1e9;
+      for (const c of cops) { const q = c.low !== me.low ? 1e9 : Math.hypot(c.x - me.x, c.y - me.y); if (q < d) { d = q; best = c.p; } }
+      const calm = best && now - best.leap > LEAP, bad = me.v > LIMIT ? 'speed' : me.drift ? 'drift' : '';
+      if (d < RADAR && calm && bad && now > p.rest) {
+        p.radar += STEP_MS;
+        const sum = bad === 'speed' ? fine(me.v) : DRIFT_FINE, kmh = Math.round(me.v * 3.6);
+        if (!p.want && p.radar >= RADAR_TIME) { p.want = {why: bad, v: kmh, sum, seen: now}; p.hold = 0; tell(r, {t: 'want', id: p.id, by: best.id, w: [bad, kmh, sum]}); }
+        else if (p.want && sum > p.want.sum) { Object.assign(p.want, {why: bad, v: kmh, sum}); tell(r, {t: 'want', id: p.id, by: best.id, w: [bad, kmh, sum]}); }
+      } else p.radar = Math.max(0, p.radar - STEP_MS);
+      if (!p.want) continue;
+      if (d < SEEN) p.want.seen = now;
+      const was = p.hold;
+      p.hold = d < HOLD && calm ? Math.min(1, p.hold + STEP_MS / HOLD_TIME * (me.v < 3 ? 2 : 1)) : Math.max(0, p.hold - STEP_MS / 6000);
+      if (d < HOLD && best) p.holder = best.id;
+      if (p.hold >= 1 && r.list.has(p.holder)) {
+        const c = r.list.get(p.holder), key = p.ip + p.card.n, again = now - (c.paid.get(key) || 0) < SAME;      // одного и того же по кругу: четверть
+        c.paid.set(key, now); if (c.paid.size > 60) c.paid.delete(c.paid.keys().next().value);
+        tell(r, {t: 'free', id: p.id, why: 'fine', by: c.id, sum: p.want.sum, pay: again ? p.want.sum >> 2 : p.want.sum}); calmDown(p, now);
+      } else if (now - p.want.seen > HIDE) {
+        const again = now - p.bonus < SAME; p.bonus = now;
+        tell(r, {t: 'free', id: p.id, why: 'gone', pay: again ? 0 : BONUS}); calmDown(p, now);
+      } else if (p.hold !== was) { const m = {t: 'bar', id: p.id, q: +p.hold.toFixed(2)}; text(p, m); const c = r.list.get(p.holder); if (c) text(c, m); }
+    }
+  }
+}
+function calmDown(p, now) { p.want = null; p.radar = 0; p.hold = 0; p.rest = now + REST; }
+
 function sweep() {
   const now = Date.now();
   for (const p of all) if (now - p.at > (p.room ? IDLE : 10000)) { leave(p); p.ws.terminate(); }
@@ -188,7 +237,7 @@ server.on('upgrade', (q, sock, head) => {
   let same = 0; for (const p of all) if (p.ip === ip) same++;
   if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(q, sock, head, ws => {
-    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, mutedBy: new Set(), sentTo: new Map()};
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, paid: new Map(), mutedBy: new Set(), sentTo: new Map()};
     all.add(p);
     ws.on('message', (m, bin) => {
       p.at = Date.now();
@@ -203,7 +252,7 @@ server.on('upgrade', (q, sock, head) => {
 });
 
 let load = 0, cpu = process.cpuUsage();
-setInterval(tick, TICK); setInterval(sweep, 5000);
+setInterval(tick, TICK); setInterval(police, STEP_MS); setInterval(sweep, 5000);
 setInterval(() => { const c = process.cpuUsage(cpu); cpu = process.cpuUsage(); load = (c.user + c.system) / 10e6; }, 10000);
 // Пришло обновление файла: закрыться, служба запустит новую версию, игроки подключатся сами
 if (E.WATCH) watchFile(fileURLToPath(import.meta.url), {interval: 5000}, () => { for (const p of all) p.ws.close(1012, 'update'); setTimeout(() => process.exit(0), 500); });
