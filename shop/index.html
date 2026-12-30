@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Золото для Osh Drift</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#231f21">
+<style>
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-cyrillic-ext.woff2) format("woff2");unicode-range:U+0460-048F,U+0492-04AF,U+04B2-052F}
+@font-face{font-family:"Golos Text";font-weight:400 900;font-display:swap;src:url(../assets/golos-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+:root{color-scheme:dark;--road:#231f21;--soft:#d3cccd;--red:#d8110f;--gold:#fcd400;--line:#ffffff2b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--road);color:#fff;font:400 17px/1.5 "Golos Text",system-ui,sans-serif;padding:20px max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.wrap{width:min(100%,560px);margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px}
+header img{display:block;width:104px;height:auto}
+.lang{display:flex}
+.lang button{min-height:44px;padding:0 10px;border:0;background:none;color:var(--soft);font:inherit;font-size:15px;cursor:pointer}
+.lang [aria-pressed=true]{color:#fff;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+h1{margin:0 0 10px;font-weight:700;font-size:clamp(30px,8vw,40px);line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0;color:var(--soft)}
+.who{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;margin:24px 0 0}
+.who b{color:#fff;overflow-wrap:anywhere;font-weight:600}
+.link{min-height:44px;padding:0;border:0;background:none;color:#fff;font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+ul{list-style:none;margin:20px 0 0;padding:0;border-top:1px solid var(--line)}
+li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sum{display:flex;align-items:center;gap:12px;font-weight:700;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sum svg{width:30px;height:30px;flex:none}
+.sum small{font-weight:400;font-size:16px;color:var(--soft)}
+.go{display:flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 20px;border:0;border-radius:8px;background:var(--red);color:#fff;font:600 19px/1.2 "Golos Text",system-ui,sans-serif;text-decoration:none;cursor:pointer}
+li .go{min-width:136px;font-variant-numeric:tabular-nums}
+.go:hover{background:#b90b0a}.go:disabled{background:#4a4446;cursor:default}
+.wide{width:100%;margin-top:24px}
+.picked .sum{color:var(--gold)}
+.note{margin-top:24px;padding:16px 18px;border:2px solid #fff;border-radius:8px;color:#fff}
+.small{margin-top:28px;font-size:15px}.small p+p{margin-top:10px}.small a{color:#fff}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:350px){.sum{font-size:24px}li .go{min-width:112px;padding:0 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a href="../"><img src="../assets/logo.webp" width="360" height="216" alt="Osh Drift"></a>
+    <div class="lang"><button type="button" data-lang="ky" lang="ky">Кыргызча</button><button type="button" data-lang="ru" lang="ru">Русский</button></div></header>
+  <main>
+    <h1 id="head"></h1><p id="lead"></p>
+    <div class="note" id="note" role="status" hidden></div>
+    <div class="who" id="who" hidden><span><span data-t="to"></span> <b id="mail"></b></span><button type="button" class="link" id="out" data-t="out"></button></div>
+    <button type="button" class="go wide" id="in" hidden data-t="in"></button>
+    <ul id="list"></ul>
+    <a class="go wide" id="play" href="../play/" hidden data-t="play"></a>
+    <div class="small"><p data-t="safe"></p><p data-t="kids"></p><p><a href="../terms.html" data-t="terms"></a></p></div>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  const API = 'https://qhupzfeaqykkrtfymxqj.supabase.co', KEY = 'sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI', STORE = 'osh-drift-shop';
+  const T = {
+    ru: {head: 'Золото для Osh Drift', lead: 'Оплата по QR через Finik. Золото придёт в игру само.', to: 'Золото получит аккаунт', out: 'Сменить', in: 'Войти через Google', som: 'сом', gold: 'золота', play: 'Играть в браузере',
+      safe: 'Платёж проходит на странице Finik. Данные вашей карты и банка мы не видим.', kids: 'Если вам нет 18 лет, сначала спросите родителей.', terms: 'Условия и конфиденциальность',
+      wait: 'Открываем оплату…', first: 'Войдите через тот же аккаунт Google, что и в игре.', closed: 'Покупки ещё не открыты. Деньги не списаны.', often: 'Слишком много попыток. Подождите 10 минут.', finik: 'Finik сейчас не отвечает. Деньги не списаны, попробуйте позже.', net: 'Нет связи. Проверьте интернет и попробуйте ещё раз.', fail: 'Войти не получилось. Попробуйте ещё раз.',
+      inapp: 'Google не разрешает входить внутри Instagram и других приложений. Откройте эту страницу в Chrome или Safari.',
+      check: 'Проверяем оплату…', paid: 'Оплата прошла: +%s золота. Вернитесь в игру, золото появится в меню.', late: 'Подтверждение ещё не пришло. Если деньги списаны, золото появится в игре само, обычно за несколько минут.'},
+    ky: {head: 'Osh Drift үчүн алтын', lead: 'Finik аркылуу QR менен төлөйсүз. Алтын оюнга өзү келет.', to: 'Алтын ушул аккаунтка түшөт:', out: 'Алмаштыруу', in: 'Google аркылуу кирүү', som: 'сом', gold: 'алтын', play: 'Браузерде ойноо',
+      safe: 'Төлөм Finik’тин барагында өтөт. Картаңыздын жана банкыңыздын маалыматын биз көрбөйбүз.', kids: '18 жашка чыга элек болсоңуз, адегенде ата-энеңизден сураңыз.', terms: 'Шарттар жана купуялык',
+      wait: 'Төлөм ачылууда…', first: 'Оюндагы эле Google аккаунтуңуз менен кириңиз.', closed: 'Сатып алуу азырынча ачыла элек. Акча алынган жок.', often: 'Аракет өтө көп болду. 10 мүнөт күтүңүз.', finik: 'Finik азыр жооп бербей жатат. Акча алынган жок, кийинчерээк аракет кылыңыз.', net: 'Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.', fail: 'Кирүү болбой калды. Кайра аракет кылыңыз.',
+      inapp: 'Google Instagram жана башка колдонмолордун ичинен кирүүгө уруксат бербейт. Бул баракты Chrome же Safari’ден ачыңыз.',
+      check: 'Төлөм текшерилүүдө…', paid: 'Төлөм өттү: +%s алтын. Оюнга кайтыңыз, алтын менюда чыгат.', late: 'Ырастоо азырынча келе элек. Акча алынган болсо, алтын оюнга өзү түшөт, адатта бир нече мүнөттө.'}
+  };
+  const $ = id => document.getElementById(id), num = n => String(n).replace(/\B(?=(\d{3})+$)/g, ' ');
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+  const q = new URLSearchParams(location.search), code = q.get('code'), refused = q.get('error'), done = q.get('done');
+  let pick = /^cash_\d+$/.test(q.get('pack') || '') ? q.get('pack') : get(STORE + '-pick') || '';
+  history.replaceState(null, '', location.pathname);
+  let lang = get('osh-drift-lang') === 'ky' ? 'ky' : 'ru', me = null, busy = false, says = null;
+  let packs = [['cash_50', 50, 85], ['cash_120', 120, 175], ['cash_250', 250, 350], ['cash_500', 500, 700], ['cash_1200', 1200, 1300], ['cash_2500', 2500, 2600]].map(([id, gold, price]) => ({id, gold, price}));
+  try { me = JSON.parse(get(STORE)); } catch (e) {}
+  const keep = () => put(STORE, me && JSON.stringify(me));
+
+  function say(k, x) { says = k && [k, x]; draw(); }
+  function draw() {
+    const t = T[lang]; document.documentElement.lang = lang; document.title = $('head').textContent = t.head; $('lead').textContent = t.lead;
+    document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+    $('who').hidden = !me; $('in').hidden = !!me; $('mail').textContent = me ? me.email : '';
+    $('note').hidden = !says; $('note').textContent = says ? t[says[0]].replace('%s', num(says[1] || 0)) : '';
+    $('play').hidden = !(says && (says[0] === 'paid' || says[0] === 'late'));
+    $('list').replaceChildren(...packs.map(p => {
+      const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button');
+      li.className = p.id === pick ? 'picked' : ''; s.className = 'sum';
+      s.innerHTML = '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#fcd400"/><circle cx="15" cy="15" r="9.5" fill="none" stroke="#8a6a00" stroke-width="2"/></svg>';
+      const w = document.createElement('span'), m = document.createElement('small'); m.textContent = ' ' + t.gold; w.append(num(p.gold), m); s.append(w);
+      b.type = 'button'; b.className = 'go'; b.disabled = busy; b.textContent = num(p.price) + ' ' + t.som; b.setAttribute('aria-label', `${num(p.gold)} ${t.gold}, ${num(p.price)} ${t.som}`); b.onclick = () => buy(p.id);
+      li.append(s, b); return li;
+    }));
+  }
+
+  async function call(path, body, token) {
+    const r = await fetch(API + path, {method: 'POST', headers: {apikey: KEY, 'content-type': 'application/json', ...(token ? {authorization: 'Bearer ' + token} : {})}, body: JSON.stringify(body)});
+    return [r.status, await r.json().catch(() => null)];
+  }
+  function signed([status, j]) {
+    if (status !== 200 || !j || !j.user) return false;
+    me = {email: j.user.email || '', refresh: j.refresh_token, token: j.access_token, until: Date.now() + (j.expires_in - 90) * 1000}; keep(); return true;
+  }
+  async function token() {
+    if (!me) return '';
+    if (me.token && Date.now() < me.until) return me.token;
+    const r = await call('/auth/v1/token?grant_type=refresh_token', {refresh_token: me.refresh});
+    if (signed(r)) return me.token;
+    if ([400, 401, 403].includes(r[0])) { me = null; keep(); }
+    return '';
+  }
+
+  async function login() {
+    if (/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|; wv\)/.test(navigator.userAgent)) return say('inapp');
+    const b64 = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    const proof = b64(crypto.getRandomValues(new Uint8Array(48)));
+    const mark = b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(proof))));
+    put(STORE + '-proof', proof); put(STORE + '-pick', pick || null);
+    location.href = `${API}/auth/v1/authorize?provider=google&prompt=select_account&code_challenge=${mark}&code_challenge_method=s256&redirect_to=${encodeURIComponent(location.origin + '/shop/')}`;
+  }
+
+  async function buy(id) {
+    if (busy) return;
+    pick = id; put(STORE + '-pick', id);
+    if (!me) return say('first');
+    busy = true; say('wait');
+    let next = 'net';
+    try {
+      const t = await token();
+      if (!t) next = me ? 'net' : 'first';
+      else {
+        const [status, j] = await call('/functions/v1/finik-pay', {pack: id, lang}, t);
+        if (j && j.url) { put(STORE + '-was', String(await count(t))); location.href = j.url; return; }
+        next = status === 401 ? 'first' : T.ru[j && j.error] ? j.error : status === 404 ? 'closed' : 'net';
+        if (status === 401) { me = null; keep(); }
+      }
+    } catch (e) {}
+    busy = false; say(next);
+  }
+  // Последняя оплаченная покупка: по ней видно, что пришла новая
+  async function last(t) { const [s, j] = await call('/rest/v1/rpc/shop_info', {}, t); return s === 200 && j && j.paid.length ? j.paid[j.paid.length - 1] : [0, 0]; }
+  async function count(t) { try { return (await last(t))[0]; } catch (e) { return -1; } }
+
+  async function check() {
+    say('check');
+    const was = Number(get(STORE + '-was') || -1);
+    for (let i = 0; i < 20; i++) {
+      try { const t = await token(); if (t) { const [n, gold] = await last(t); if (n > was && was >= 0) { put(STORE + '-was', String(n)); return say('paid', gold); } } } catch (e) {}
+      await new Promise(r => setTimeout(r, i < 8 ? 2000 : 5000));
+    }
+    say('late');
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; put('osh-drift-lang', lang); draw(); });
+  $('in').onclick = login;
+  $('out').onclick = async () => { const t = me && me.token; me = null; keep(); say(null); if (t) fetch(API + '/auth/v1/logout?scope=local', {method: 'POST', headers: {apikey: KEY, authorization: 'Bearer ' + t}}).catch(() => {}); };
+  addEventListener('pageshow', e => { if (e.persisted) { busy = false; say(null); } });
+  draw();
+  (async () => {
+    if (code) {
+      const proof = get(STORE + '-proof') || ''; put(STORE + '-proof', null);
+      try { if (!signed(await call('/auth/v1/token?grant_type=pkce', {auth_code: code, code_verifier: proof}))) say('fail'); else draw(); } catch (e) { say('net'); }
+    } else if (refused && refused !== 'access_denied') say('fail');
+    try { const [s, j] = await call('/rest/v1/rpc/shop_info', {}); if (s === 200 && j && j.packs) { packs = j.packs; draw(); } } catch (e) {}
+    if (done && me) check();
+  })();
+})();
+</script>
+</body>
+</html>
