@@ -12,6 +12,8 @@ const OPEN = +E.OPEN || 4, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 40, T
 const STATE = 19, TICK = 100, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
 // ГАИ: игроки-инспекторы ловят гонщиков за скорость и дрифт. Скорости в м/с, расстояния в метрах, время в мс
 const LIMIT = 64 / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
+// Голос: пакеты по 60 мс только пересылаем, нигде не храним. На открытом сервере слышно рядом, в своей комнате везде
+const VOICE_SIZE = 365, VOICE_FAR = 70, VOICE_MANY = 4, VOICE_RATE = 24;
 
 // ---------- имя: те же правила, что в чате (chat.sql)
 const LATIN = {'ё': 'е', a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', b: 'в', h: 'н', 0: 'о', 3: 'з', '@': 'а'};
@@ -61,7 +63,7 @@ function frame(list) {
 function leave(p) {
   if (!p.room) return;
   const r = p.room; p.room = null; r.list.delete(p.id);
-  for (const q of r.list.values()) { q.sentTo.delete(p.id); q.mutedBy.delete(p.id); }
+  for (const q of r.list.values()) { q.sentTo.delete(p.id); q.mutedBy.delete(p.id); q.deaf.delete(p.id); q.ears.delete(p.id); }
   if (r.list.size) tell(r, {t: '-', id: p.id}); else if (!r.open) rooms.delete(r.code);
 }
 
@@ -132,12 +134,43 @@ async function say(p, x) {
   tell(p.room, {t: 'say', id: p.id, x: c.text, ...(p.boss && {a: 1})});
 }
 
+// Говорить, как и писать, могут вошедшие через Google, кому не закрыли чат
+async function mic(p, on) {
+  if (!on) { p.mic = false; return; }
+  if (p.pass) await p.pass;
+  if (!p.room) return;
+  if (!p.talk) return text(p, {t: 'err', why: p.why || 'login', mic: 1});
+  if (p.silent > Date.now()) return text(p, {t: 'err', why: 'quiet', mic: 1});
+  p.mic = true; text(p, {t: 'mic'});
+}
+
+function voice(p, m) {
+  const now = Date.now();
+  if (now - p.v0 > 1000) { p.v0 = now; p.vn = 0; }
+  if (++p.vn > VOICE_RATE) { if (p.vn > 120) p.ws.close(4002, 'fast'); return; }
+  if (!p.room || !p.mic || m.length !== VOICE_SIZE) return;
+  if (p.silent > now) { p.mic = false; return text(p, {t: 'err', why: 'quiet', mic: 1}); }
+  p.moved = now;                                  // кто разговаривает, тот не отошёл
+  const out = Buffer.allocUnsafe(VOICE_SIZE + 1); out[0] = 3; out[1] = p.id; m.copy(out, 2, 1);
+  for (const q of p.room.list.values()) {
+    if (q === p || !q.hear || q.deaf.has(p.id) || q.ws.bufferedAmount > 24576) continue;
+    if (p.room.open && (!q.state || !p.state || Math.hypot(q.px - p.px, q.py - p.py) > VOICE_FAR)) continue;
+    // Одновременно слышно не больше четырёх: иначе каша и лишний трафик
+    for (const [id, t] of q.ears) if (now - t > 500) q.ears.delete(id);
+    if (!q.ears.has(p.id) && q.ears.size >= VOICE_MANY) continue;
+    q.ears.set(p.id, now); try { q.ws.send(out); } catch (e) {}
+  }
+}
+
 function word(p, j) {
   if (j.t === 'hi') return hello(p, j);
   if (!p.room) return;
   if (j.t === 'auth' && !p.pass) p.pass = auth(p, String(j.k || ''));
   if (j.t === 'say') say(p, j.x);
+  if (j.t === 'mic') mic(p, !!j.on);
+  if (j.t === 'hear') p.hear = !!j.on;
   const q = p.room.list.get(num(j.id, 255)); if (!q || q === p) return;
+  if (j.t === 'mute') { if (j.on) p.deaf.add(q.id); else p.deaf.delete(q.id); }
   // Четверо вошедших скрыли игрока: он десять минут молчит для всех
   if (j.t === 'mute' && p.talk && !q.boss) { if (j.on) q.mutedBy.add(p.id); else q.mutedBy.delete(p.id); if (q.mutedBy.size >= VOTES) { q.silent = Date.now() + SILENCE; q.mutedBy.clear(); } }
   if (j.t === 'kick' && p.boss && !q.boss) { kicked.set(q.ip, Date.now() + 3600000); leave(q); refuse(q.ws, 'kick'); }
@@ -237,11 +270,11 @@ server.on('upgrade', (q, sock, head) => {
   let same = 0; for (const p of all) if (p.ip === ip) same++;
   if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(q, sock, head, ws => {
-    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, paid: new Map(), mutedBy: new Set(), sentTo: new Map()};
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
     all.add(p);
     ws.on('message', (m, bin) => {
       p.at = Date.now();
-      if (bin) return state(p, m);
+      if (bin) return m[0] === 3 ? voice(p, m) : state(p, m);
       if (++p.n > 60) return ws.close(4002, 'fast');
       let j; try { j = JSON.parse(m); } catch (e) { return; }
       if (j && typeof j === 'object') word(p, j);
