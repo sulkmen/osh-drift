@@ -202,7 +202,7 @@
   function settle() {
     settling.forEach(clearTimeout);
     settling = [0, 80, 300, 700, 1300].map((t, n) => setTimeout(() => {
-      if (box && box.isConnected && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+      if (box && box.isConnected && box.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' || bar) return;
       const h = document.documentElement, b = document.body, v = window.visualViewport;
       if (n > 1 && v && v.scale === 1 && (v.offsetLeft > 1 || v.offsetTop > 1)) {      // страница «на месте», а экран всё ещё сдвинут: подтолкнуть
         const was = [h.style.cssText, b.style.cssText];
@@ -243,6 +243,46 @@
   }
   function close() { if (!open) return; if (box.contains(document.activeElement)) document.activeElement.blur(); open = false; box.remove(); store.set(READ, last); host('unread', 0); host('closed'); const c = document.getElementById('canvas'); if (c) c.focus({preventScroll: true}); settle(); loop(); }
 
+  // ---------- строка для чата комнаты в онлайн-заезде: появляется вверху экрана, сами сообщения рисует игра (online.gd)
+  let bar = null, spot = null, hint = '';
+  function placeBar() { const v = window.visualViewport; if (bar && v) { bar.style.top = v.offsetTop + 8 + 'px'; bar.style.left = v.offsetLeft + v.width / 2 + 'px'; bar.style.maxWidth = v.width - 16 + 'px'; } }
+  function closeBar() {
+    if (!bar) return; const b = bar; bar = null;
+    if (b.contains(document.activeElement)) document.activeElement.blur(); b.remove();
+    const c = document.getElementById('canvas'); if (c) c.focus({preventScroll: true}); settle(); host('typing', '0');
+  }
+  function line(ph) {
+    if (ph) hint = ph;
+    if (bar) { bar.querySelector('input').focus({preventScroll: true}); return; }
+    if (!document.getElementById('oshline-css')) { const s = el('style', '', `
+.oshline{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:560px;max-width:calc(100% - 16px);z-index:7;display:flex;align-items:center;background:#14171dee;border-radius:12px;padding:4px;box-shadow:0 6px 22px #000a;font:400 16px/1.3 "Segoe UI",Roboto,Arial,sans-serif;color:#f3f4f6;touch-action:manipulation}
+.oshline *{box-sizing:border-box}
+.oshline input{flex:1;min-width:0;height:42px;font:inherit;color:inherit;background:none;border:0;outline:0;padding:0 12px;-webkit-user-select:text;user-select:text}
+.oshline input::placeholder{color:#a3a8b4;opacity:1}
+.oshline button{flex:none;width:44px;height:42px;padding:0;border:0;border-radius:9px;background:none;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.oshline svg{width:20px;height:20px;fill:#15171c;stroke:none}
+.oshline .send{background:#fcd400}
+.oshline .x svg{fill:none;stroke:#a3a8b4;stroke-width:2.2;stroke-linecap:round}
+.oshline button:focus-visible{outline:2px solid #fcd400;outline-offset:-2px}`); s.id = 'oshline-css'; document.head.append(s); }
+    bar = el('form', 'oshline');
+    const input = el('input'), go = el('button', 'send'), x = button('x', undefined, closeBar);
+    input.maxLength = 90; input.autocomplete = 'off'; input.enterKeyHint = 'send'; input.placeholder = hint; input.setAttribute('aria-label', hint);
+    go.type = 'submit'; go.setAttribute('aria-label', T.send); x.setAttribute('aria-label', T.close);
+    go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 21.5 12 3 3.5l2.6 7L14 12l-8.4 1.5z"/></svg>'; x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+    go.onpointerdown = e => e.preventDefault();
+    bar.append(input, go, x);
+    bar.onsubmit = e => { e.preventDefault(); const v = input.value.replace(/\s+/g, ' ').trim(); closeBar(); if (v) host('room', v); };
+    for (const k of ['keydown', 'keyup', 'keypress', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'wheel']) bar.addEventListener(k, e => { if (k === 'keydown' && e.key === 'Escape') closeBar(); e.stopPropagation(); }, {passive: true});
+    document.body.append(bar); placeBar(); input.focus({preventScroll: true}); host('typing', '1');
+  }
+  // Касание кнопки чата: открыть строку прямо из касания, иначе айфон не покажет клавиатуру
+  addEventListener('touchend', e => {
+    const c = document.getElementById('canvas'), t = e.changedTouches[0]; if (!spot || !c || bar || open || e.target !== c) return;
+    const r = c.getBoundingClientRect(), x = (t.clientX - r.left) / r.width, y = (t.clientY - r.top) / r.height;
+    if (x >= spot[0] && x <= spot[2] && y >= spot[1] && y <= spot[3]) line();
+  }, true);
+  if (window.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, placeBar);
+
   if (window.visualViewport) for (const k of ['resize', 'scroll']) visualViewport.addEventListener(k, fit);
   if (touch) addEventListener('orientationchange', settle);
 
@@ -255,6 +295,8 @@
       if (!was) { poll(); loop(); }
     },
     open(c) { this.setup(c); if (!open) show(); },
+    line,
+    hot(r, ph) { spot = r; if (ph) hint = ph; if (!r) closeBar(); },
     token(t) { token = t; waiting.splice(0).forEach(f => f(t)); },
     close
   };
