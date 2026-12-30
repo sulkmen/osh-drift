@@ -37,7 +37,7 @@ li .go{min-width:136px;font-variant-numeric:tabular-nums}
 .wide{width:100%;margin-top:24px}
 .picked .sum{color:var(--gold)}
 .note{margin-top:24px;padding:16px 18px;border:2px solid #fff;border-radius:8px;color:#fff}
-.small{margin-top:28px;font-size:15px}.small p+p{margin-top:10px}.small a{color:#fff}
+.small{margin-top:28px;font-size:15px}.small p+p{margin-top:10px}.small a{display:inline-block;padding:4px 0}.small a{color:#fff}
 :focus-visible{outline:3px solid #fff;outline-offset:3px}
 [hidden]{display:none!important}
 @media(max-width:350px){.sum{font-size:24px}li .go{min-width:112px;padding:0 12px}}
@@ -54,7 +54,7 @@ li .go{min-width:136px;font-variant-numeric:tabular-nums}
     <button type="button" class="go wide" id="in" hidden data-t="in"></button>
     <ul id="list"></ul>
     <a class="go wide" id="play" href="../play/" hidden data-t="play"></a>
-    <div class="small"><p data-t="safe"></p><p data-t="kids"></p><p><a href="../terms.html" data-t="terms"></a></p></div>
+    <div class="small"><p data-t="safe"></p><p data-t="kids"></p><p data-t="seller"></p><p><span data-t="help"></span> <a href="https://t.me/oshdrift">t.me/oshdrift</a></p><p><a href="../terms.html#support" data-t="terms" id="rules"></a></p></div>
   </main>
 </div>
 <script>
@@ -63,12 +63,12 @@ li .go{min-width:136px;font-variant-numeric:tabular-nums}
   const API = 'https://qhupzfeaqykkrtfymxqj.supabase.co', KEY = 'sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI', STORE = 'osh-drift-shop';
   const T = {
     ru: {head: 'Золото для Osh Drift', lead: 'Оплата по QR через Finik. Золото придёт в игру само.', to: 'Золото получит аккаунт', out: 'Сменить', in: 'Войти через Google', som: 'сом', gold: 'золота', play: 'Играть в браузере',
-      safe: 'Платёж проходит на странице Finik. Данные вашей карты и банка мы не видим.', kids: 'Если вам нет 18 лет, сначала спросите родителей.', terms: 'Условия и конфиденциальность',
+      safe: 'Платёж проходит на странице Finik. Данные вашей карты и банка мы не видим.', kids: 'Если вам нет 18 лет, сначала спросите родителей.', terms: 'Условия покупки и возврата', seller: 'Продавец: ИП Айчурок Ураимова. Нажимая на цену, вы принимаете условия покупки.', help: 'Золото не пришло? Напишите нам:',
       wait: 'Открываем оплату…', first: 'Войдите через тот же аккаунт Google, что и в игре.', closed: 'Покупки ещё не открыты. Деньги не списаны.', often: 'Слишком много попыток. Подождите 10 минут.', finik: 'Finik сейчас не отвечает. Деньги не списаны, попробуйте позже.', net: 'Нет связи. Проверьте интернет и попробуйте ещё раз.', fail: 'Войти не получилось. Попробуйте ещё раз.',
       inapp: 'Google не разрешает входить внутри Instagram и других приложений. Откройте эту страницу в Chrome или Safari.',
       check: 'Проверяем оплату…', paid: 'Оплата прошла: +%s золота. Вернитесь в игру, золото появится в меню.', late: 'Подтверждение ещё не пришло. Если деньги списаны, золото появится в игре само, обычно за несколько минут.'},
     ky: {head: 'Osh Drift үчүн алтын', lead: 'Finik аркылуу QR менен төлөйсүз. Алтын оюнга өзү келет.', to: 'Алтын ушул аккаунтка түшөт:', out: 'Алмаштыруу', in: 'Google аркылуу кирүү', som: 'сом', gold: 'алтын', play: 'Браузерде ойноо',
-      safe: 'Төлөм Finik’тин барагында өтөт. Картаңыздын жана банкыңыздын маалыматын биз көрбөйбүз.', kids: '18 жашка чыга элек болсоңуз, адегенде ата-энеңизден сураңыз.', terms: 'Шарттар жана купуялык',
+      safe: 'Төлөм Finik’тин барагында өтөт. Картаңыздын жана банкыңыздын маалыматын биз көрбөйбүз.', kids: '18 жашка чыга элек болсоңуз, адегенде ата-энеңизден сураңыз.', terms: 'Сатып алуу жана кайтаруу шарттары', seller: 'Сатуучу: ИП Айчурок Ураимова. Бааны бассаңыз, сатып алуу шарттарын кабыл аласыз.', help: 'Алтын келген жокпу? Бизге жазыңыз:',
       wait: 'Төлөм ачылууда…', first: 'Оюндагы эле Google аккаунтуңуз менен кириңиз.', closed: 'Сатып алуу азырынча ачыла элек. Акча алынган жок.', often: 'Аракет өтө көп болду. 10 мүнөт күтүңүз.', finik: 'Finik азыр жооп бербей жатат. Акча алынган жок, кийинчерээк аракет кылыңыз.', net: 'Байланыш жок. Интернетти текшерип, кайра аракет кылыңыз.', fail: 'Кирүү болбой калды. Кайра аракет кылыңыз.',
       inapp: 'Google Instagram жана башка колдонмолордун ичинен кирүүгө уруксат бербейт. Бул баракты Chrome же Safari’ден ачыңыз.',
       check: 'Төлөм текшерилүүдө…', paid: 'Төлөм өттү: +%s алтын. Оюнга кайтыңыз, алтын менюда чыгат.', late: 'Ырастоо азырынча келе элек. Акча алынган болсо, алтын оюнга өзү түшөт, адатта бир нече мүнөттө.'}
@@ -85,7 +85,7 @@ li .go{min-width:136px;font-variant-numeric:tabular-nums}
 
   function say(k, x) { says = k && [k, x]; draw(); }
   function draw() {
-    const t = T[lang]; document.documentElement.lang = lang; document.title = $('head').textContent = t.head; $('lead').textContent = t.lead;
+    const t = T[lang]; document.documentElement.lang = lang; $('rules').href = '../terms.html#' + (lang === 'ky' ? 'ky-support' : 'support'); document.title = $('head').textContent = t.head; $('lead').textContent = t.lead;
     document.querySelectorAll('[data-t]').forEach(e => e.textContent = t[e.dataset.t]);
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
     $('who').hidden = !me; $('in').hidden = !!me; $('mail').textContent = me ? me.email : '';
