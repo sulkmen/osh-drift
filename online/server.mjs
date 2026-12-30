@@ -12,6 +12,8 @@ const OPEN = +E.OPEN || 4, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 40, T
 const STATE = 19, TICK = 100, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
 // ГАИ: игроки-инспекторы ловят гонщиков за скорость и дрифт. Скорости в м/с, расстояния в метрах, время в мс
 const LIMIT = 64 / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
+// Предел заработка за час: у игрока и у всех игроков с одного адреса (у мобильного оператора адрес общий, поэтому он больше)
+const HOUR = 3600000, EARN = 9000, EARN_IP = 30000, AFK_WAY = 150;
 // Голос: пакеты по 60 мс только пересылаем, нигде не храним. На открытом сервере слышно рядом, в своей комнате везде
 const VOICE_SIZE = 365, VOICE_FAR = 70, VOICE_MANY = 4, VOICE_RATE = 24;
 
@@ -184,6 +186,7 @@ function state(p, m) {
   const x = m.readFloatLE(2), y = m.readFloatLE(6); if (!Number.isFinite(x) || !Number.isFinite(y)) return;
   if (!p.state || Math.hypot(x - p.x, y - p.y) > 3) { p.moved = now; p.x = x; p.y = y; }
   if (p.state && Math.hypot(x - p.px, y - p.py) > 90 + (now - p.stamp) / 1000 * 90) p.leap = now;      // «К нему»: сразу после прыжка не ловим
+  if (p.want && p.state) p.way += Math.min(30, Math.hypot(x - p.px, y - p.py));
   p.state = Buffer.from(m.subarray(1)); p.px = x; p.py = y; p.stamp = now; p.fresh = true; p.room.hot = true;
 }
 
@@ -240,20 +243,30 @@ function police() {
       if (p.hold >= 1 && r.list.has(p.holder)) {
         const c = r.list.get(p.holder), key = p.ip + p.card.n, again = now - (c.paid.get(key) || 0) < SAME;      // одного и того же по кругу: четверть
         c.paid.set(key, now); if (c.paid.size > 60) c.paid.delete(c.paid.keys().next().value);
-        tell(r, {t: 'free', id: p.id, why: 'fine', by: c.id, sum: p.want.sum, pay: again ? p.want.sum >> 2 : p.want.sum}); calmDown(p, now);
+        tell(r, {t: 'free', id: p.id, why: 'fine', by: c.id, sum: p.want.sum, pay: pay(c, again ? p.want.sum >> 2 : p.want.sum, now)}); calmDown(p, now);
       } else if (now - p.want.seen > HIDE) {
-        const again = now - p.bonus < SAME; p.bonus = now;
-        tell(r, {t: 'free', id: p.id, why: 'gone', pay: again ? 0 : BONUS}); calmDown(p, now);
+        // Уйти можно, только если правда ехал: стоянка у выхода не считается
+        const again = now - p.bonus < SAME || p.way < AFK_WAY; p.bonus = now;
+        tell(r, {t: 'free', id: p.id, why: 'gone', pay: again ? 0 : pay(p, BONUS, now)}); calmDown(p, now);
       } else if (p.hold !== was) { const m = {t: 'bar', id: p.id, q: +p.hold.toFixed(2)}; text(p, m); const c = r.list.get(p.holder); if (c) text(c, m); }
     }
   }
 }
-function calmDown(p, now) { p.want = null; p.radar = 0; p.hold = 0; p.rest = now + REST; }
+// Награду считает только сервер. Больше предела за час не платим, переход на другой сервер и новый вход счёт не обнуляют
+const purse = new Map();
+function pay(p, sum, now) {
+  const mine = purse.get(p.ip + '|' + (p.card.n || p.id)) || {t: now, s: 0}, home = purse.get(p.ip) || {t: now, s: 0};
+  for (const q of [mine, home]) if (now - q.t > HOUR) { q.t = now; q.s = 0; }
+  const out = Math.max(0, Math.min(sum, EARN - mine.s, EARN_IP - home.s)); mine.s += out; home.s += out;
+  purse.set(p.ip + '|' + (p.card.n || p.id), mine); purse.set(p.ip, home); return out;
+}
+function calmDown(p, now) { p.want = null; p.way = 0; p.radar = 0; p.hold = 0; p.rest = now + REST; }
 
 function sweep() {
   const now = Date.now();
   for (const p of all) if (now - p.at > (p.room ? IDLE : 10000)) { leave(p); p.ws.terminate(); }
   for (const [ip, t] of kicked) if (t < now) kicked.delete(ip);
+  for (const [k, q] of purse) if (now - q.t > HOUR) purse.delete(k);
 }
 
 const server = http.createServer((q, r) => {
@@ -270,7 +283,7 @@ server.on('upgrade', (q, sock, head) => {
   let same = 0; for (const p of all) if (p.ip === ip) same++;
   if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(q, sock, head, ws => {
-    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, way: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
     all.add(p);
     ws.on('message', (m, bin) => {
       p.at = Date.now();
