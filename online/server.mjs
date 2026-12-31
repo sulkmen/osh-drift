@@ -48,6 +48,10 @@ const copsMax = (r, n) => r.open ? Math.max(1, Math.ceil(n / 4)) : Math.max(1, M
 const copPlace = r => [...r.list.values()].filter(q => q.cop).length < copsMax(r, r.list.size + 1);
 const num = (v, max) => { v = Math.trunc(Number(v)); return v >= 0 && v <= max ? v : 0; };
 
+// Грязь и вмятины: [грязь, перед, зад, левый борт, правый борт] в процентах. Те же мойки и мастерские, что в игре (services.json)
+const PLACES = {wash: [[272.7, -12.6, 6.0], [-1180.0, -166.0, 6.5], [-526.0, 283.0, 6.5], [985.0, 62.0, 6.5]], fix: [[322.5, -12.0, 6.0], [214.0, -12.0, 6.0], [-1055.0, -24.0, 6.5], [-484.0, -487.0, 6.5], [-868.0, 556.0, 6.5]]};
+const wearOf = s => Array.isArray(s) && s.length === 5 ? s.map(v => num(v, 100)) : [0, 0, 0, 0, 0];
+const near = (p, kind) => PLACES[kind].some(([x, y, r]) => Math.hypot(p.px - x, p.py - y) < r + 8);
 const rooms = new Map(), all = new Set(), kicked = new Map();
 const makeRoom = (code, open) => { const r = {code, open, list: new Map(), hot: false}; rooms.set(code, r); return r; };
 for (let i = 1; i <= OPEN; i++) makeRoom('s' + i, true);
@@ -103,7 +107,7 @@ function hello(p, m) {
   }
   const cop = !!m.k && (!!m.back || copPlace(r));
   let id = 1; while (r.list.has(id)) id++;
-  Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6), ...(/^[0-9a-f]{11}\d\d$/.test(m.u) ? {u: m.u} : {}), ...(num(m.h, 99) > 0 ? {h: num(m.h, 99)} : {})}});
+  Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6), ...(/^[0-9a-f]{11}\d\d$/.test(m.u) ? {u: m.u} : {}), ...(num(m.h, 99) > 0 ? {h: num(m.h, 99)} : {}), s: cop ? [0, 0, 0, 0, 0] : wearOf(m.s)}});
   const who = [...r.list.values()]; r.list.set(id, p);
   text(p, {t: 'in', id, k: cop ? 1 : 0, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.want ? {...q.card, w: [q.want.why, q.want.v, q.want.sum]} : q.card)});
   const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
@@ -164,6 +168,16 @@ function voice(p, m) {
   }
 }
 
+// Износ видят все в комнате. Стать чище можно только на мойке, целее только в мастерской
+function wear(p, s) {
+  const now = Date.now(); if (now - p.wore < 2000 || p.cop || !p.state) return;
+  p.wore = now;
+  const was = p.card.s, to = wearOf(s), wash = near(p, 'wash'), fix = near(p, 'fix');
+  const out = to.map((v, i) => v >= was[i] || (i ? fix : wash) ? v : was[i]);
+  if (out.every((v, i) => v === was[i])) return;
+  p.card.s = out; tell(p.room, {t: 'wear', id: p.id, s: out}, p);
+}
+
 function word(p, j) {
   if (j.t === 'hi') return hello(p, j);
   if (!p.room) return;
@@ -171,6 +185,7 @@ function word(p, j) {
   if (j.t === 'say') say(p, j.x);
   if (j.t === 'mic') mic(p, !!j.on);
   if (j.t === 'hear') p.hear = !!j.on;
+  if (j.t === 'wear') wear(p, j.s);
   const q = p.room.list.get(num(j.id, 255)); if (!q || q === p) return;
   if (j.t === 'mute') { if (j.on) p.deaf.add(q.id); else p.deaf.delete(q.id); }
   // Четверо вошедших скрыли игрока: он десять минут молчит для всех
@@ -283,7 +298,7 @@ server.on('upgrade', (q, sock, head) => {
   let same = 0; for (const p of all) if (p.ip === ip) same++;
   if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(q, sock, head, ws => {
-    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, rest: 0, leap: 0, bonus: 0, way: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, wore: 0, rest: 0, leap: 0, bonus: 0, way: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
     all.add(p);
     ws.on('message', (m, bin) => {
       p.at = Date.now();
