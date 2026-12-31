@@ -6,9 +6,9 @@ window.OSH_DRIFT_CONFIG = {
   // Файл игры. Ссылка ведёт на osh-drift.apk из последнего релиза на GitHub.
   androidUrl: "https://github.com/sulkmen/osh-drift/releases/latest/download/osh-drift.apk",
   playUrl: "play/",   // браузерная версия, пусто = кнопка скрыта
-  version: "v0.2.0",   // ярлыки под кнопкой скачивания
+  version: "v0.3.0",   // ярлыки под кнопкой скачивания
   stage: "Alpha",
-  size: "381 МБ",
+  size: "395 МБ",
   telegramUrl: "https://t.me/oshdrift",
   instagramUrl: "https://www.instagram.com/osh_drift/",
 
