@@ -13,7 +13,7 @@ const OPEN = +E.OPEN || 8, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 80, T
 const MAP = [-3116, -1508, 2036, 1900];
 const STATE = 19, TICK = 50, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
 // ГАИ: игроки-инспекторы ловят гонщиков за скорость и дрифт. Скорости в м/с, расстояния в метрах, время в мс
-const LIMIT = 64 / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
+const SPEED = 90, LIMIT = (SPEED + 4) / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
 // Предел заработка за час: у игрока и у всех игроков с одного адреса (у мобильного оператора адрес общий, поэтому он больше)
 const HOUR = 3600000, EARN = 9000, EARN_IP = 60000, AFK_WAY = 150;
 // Голос: пакеты по 60 мс только пересылаем, нигде не храним. На открытом сервере слышно рядом, в своей комнате везде
@@ -46,7 +46,8 @@ function cleanText(v) {
   if (/(\d[ ()+.\-]*){9,}/.test(s)) return {error: 'phone'};
   return {text: mask(s)};
 }
-const copsMax = (r, n) => r.open ? Math.max(1, Math.ceil(n / 4)) : Math.max(1, Math.floor(n / 2));
+const COPS = +E.COPS || 5;      // мест в ГАИ на открытом сервере
+const copsMax = (r, n) => r.open ? COPS : Math.min(COPS, Math.max(1, Math.floor(n / 2)));
 const copPlace = r => [...r.list.values()].filter(q => q.cop).length < copsMax(r, r.list.size + 1);
 const num = (v, max) => { v = Math.trunc(Number(v)); return v >= 0 && v <= max ? v : 0; };
 
@@ -261,7 +262,7 @@ function look(p, now) {
   const h = b.readInt16LE(9) / 32767 * Math.PI, along = vx * Math.cos(h) + vy * Math.sin(h), side = Math.abs(-vx * Math.sin(h) + vy * Math.cos(h));
   return {p, x: p.px + vx * t, y: p.py + vy * t, v, low: b[0] & 4, drift: v > 7 && along > 0 && side / v > 0.35};
 }
-const fine = v => { const over = v * 3.6 - 60; return over <= 20 ? 300 : over <= 40 ? 500 : 1000; };
+const fine = v => { const over = v * 3.6 - SPEED; return over <= 20 ? 300 : over <= 40 ? 500 : 1000; };
 
 // Радар, погоня и штрафы. Нарушил рядом с ГАИ: в розыске. Инспектор продержался рядом четыре секунды: штраф. Двенадцать секунд никого из ГАИ поблизости: ушёл
 function police() {
@@ -316,7 +317,7 @@ function sweep() {
 const server = http.createServer((q, r) => {
   const o = q.headers.origin; if (ORIGINS.includes(o)) r.setHeader('Access-Control-Allow-Origin', o);
   r.setHeader('Vary', 'Origin'); r.setHeader('Cache-Control', 'no-store'); r.setHeader('Content-Type', 'application/json');
-  if (q.url === '/servers') return r.end(JSON.stringify({max: SEATS, list: [...rooms.values()].filter(x => x.open).map(x => ({id: x.code, p: x.list.size}))}));
+  if (q.url === '/servers') return r.end(JSON.stringify({max: SEATS, list: [...rooms.values()].filter(x => x.open).map(x => ({id: x.code, p: x.list.size, c: [...x.list.values()].filter(q => q.cop).length, cm: COPS}))}));
   if (q.url === '/health') return r.end(JSON.stringify({ok: true, players: [...all].filter(p => p.room).length, rooms: rooms.size, up: Math.round(process.uptime()), mb: Math.round(process.memoryUsage().rss / 1048576), load: +load.toFixed(3)}));
   r.statusCode = 404; r.end('{}');
 });
