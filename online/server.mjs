@@ -1,5 +1,5 @@
 // Сервер онлайн-режима Osh Drift. Node 18+, нужен только пакет ws. Ставится скриптом install.sh.
-// Открытые серверы «Ош 1…4» и свои комнаты по коду, до 50 человек в каждой. Ничего не пишет на диск: ни имён, ни сообщений, ни адресов.
+// Открытые серверы «Ош 1…8» и свои комнаты по коду, до 50 человек в каждой. Ничего не пишет на диск: ни имён, ни сообщений, ни адресов.
 import http from 'node:http';
 import {watchFile} from 'node:fs';
 import {fileURLToPath} from 'node:url';
@@ -8,12 +8,14 @@ import {WebSocketServer} from 'ws';
 const E = process.env, PORT = +E.PORT || 8787;
 const ORIGINS = (E.ORIGINS || 'https://oshdrift.com.kg,https://www.oshdrift.com.kg').split(',');
 const SUPA_URL = E.SUPA_URL || 'https://qhupzfeaqykkrtfymxqj.supabase.co', SUPA_KEY = E.SUPA_KEY || 'sb_publishable_x5c4jYgrVuYkznPbvlxRCg_bZcRBgAI';
-const OPEN = +E.OPEN || 4, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 40, TOTAL = +E.TOTAL || 400, PER_IP = +E.PER_IP || 80;
-const STATE = 19, TICK = 100, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
+const OPEN = +E.OPEN || 8, SEATS = +E.SEATS || 50, PRIVATE = +E.PRIVATE || 80, TOTAL = +E.TOTAL || 600, PER_IP = +E.PER_IP || 250;
+// Границы карты Оша с запасом: место за ними не принимаем (location.json → bounds)
+const MAP = [-3116, -1508, 2036, 1900];
+const STATE = 19, TICK = 50, IDLE = 25000, NEAR = 380, FAR_EVERY = 2500, AWAY = 5 * 60000, SILENCE = 10 * 60000, VOTES = 4;
 // ГАИ: игроки-инспекторы ловят гонщиков за скорость и дрифт. Скорости в м/с, расстояния в метрах, время в мс
 const LIMIT = 64 / 3.6, RADAR = 80, RADAR_TIME = 1300, SEEN = 200, HIDE = 12000, HOLD = 14, HOLD_TIME = 4000, REST = 20000, LEAP = 6000, DRIFT_FINE = 400, BONUS = 300, SAME = 180000, STEP_MS = 200;
 // Предел заработка за час: у игрока и у всех игроков с одного адреса (у мобильного оператора адрес общий, поэтому он больше)
-const HOUR = 3600000, EARN = 9000, EARN_IP = 30000, AFK_WAY = 150;
+const HOUR = 3600000, EARN = 9000, EARN_IP = 60000, AFK_WAY = 150;
 // Голос: пакеты по 60 мс только пересылаем, нигде не храним. На открытом сервере слышно рядом, в своей комнате везде
 const VOICE_SIZE = 365, VOICE_FAR = 70, VOICE_MANY = 4, VOICE_RATE = 24;
 
@@ -60,16 +62,42 @@ const text = (p, m) => { try { p.ws.send(JSON.stringify(m)); } catch (e) {} };
 const tell = (room, m, skip) => { const s = JSON.stringify(m); for (const q of room.list.values()) if (q !== skip) try { q.ws.send(s); } catch (e) {} };
 const refuse = (ws, why) => { try { ws.send(JSON.stringify({t: 'no', why})); ws.close(4000, why); } catch (e) {} };
 
-function frame(list) {
-  const b = Buffer.alloc(2 + list.length * (STATE + 1)); b[0] = 2; b[1] = list.length;
-  list.forEach((q, i) => { b[2 + i * (STATE + 1)] = q.id; q.state.copy(b, 3 + i * (STATE + 1)); });
+// Кому что уже отправлено: [место, время по часам отправителя, наименьшая задержка]. Тот же счёт, что в игре (online.gd → _state)
+function frame(p, list) {
+  const now = Date.now(), out = [];
+  for (const q of list) {
+    const had = p.sent.get(q.id), st = q.state;
+    if (!had) { p.sent.set(q.id, {st, at: now, lag: 0}); out.push([q.id, st]); continue; }
+    const step = (st.readUInt16LE(17) - had.st.readUInt16LE(17)) & 0xffff;
+    if (step <= 32768) {
+      if (!p.smooth) { const f = freeze(had.st, now - had.at - had.lag); if (f) { out.push([q.id, f]); had.lag = Math.min(had.lag + 4, now - had.at); } }
+      had.at += step; had.lag = Math.min(had.lag + 4, now - had.at); had.st = st;
+    }
+    out.push([q.id, st]);
+  }
+  const b = Buffer.allocUnsafe(2 + out.length * (STATE + 1)); b[0] = 2; b[1] = out.length;
+  out.forEach(([id, st], i) => { b[2 + i * (STATE + 1)] = id; st.copy(b, 3 + i * (STATE + 1)); });
+  return b;
+}
+// В игре 0.3.0 чужая машина при каждом новом месте отскакивала назад. Перед новым местом шлём «стоит там, где её сейчас видно», тогда отскока нет.
+// Новым версиям (поле z в «hi») это не нужно
+function freeze(st, ms) {
+  const vx = st.readInt16LE(11) / 100, vy = st.readInt16LE(13) / 100; if (Math.hypot(vx, vy) < 0.3) return null;
+  const t = Math.max(0, Math.min(1.4, ms / 1000)), yaw = st.readInt8(15) / 40, u = Math.min(t, 0.7), a = yaw * u;
+  let x = st.readFloatLE(1), y = st.readFloatLE(5);
+  if (Math.abs(a) < 0.002) { x += vx * t; y += vy * t; } else {
+    const s = Math.sin(a), c = Math.cos(a), k = t - u;
+    x += (vx * s - vy * (1 - c)) / yaw + (vx * c - vy * s) * k; y += (vy * s + vx * (1 - c)) / yaw + (vx * s + vy * c) * k;
+  }
+  let h = st.readInt16LE(9) / 32767 * Math.PI + a; h = Math.atan2(Math.sin(h), Math.cos(h));
+  const b = Buffer.from(st); b.writeFloatLE(x, 1); b.writeFloatLE(y, 5); b.writeInt16LE(Math.round(h / Math.PI * 32767), 9); b.writeInt16LE(0, 11); b.writeInt16LE(0, 13);
   return b;
 }
 
 function leave(p) {
   if (!p.room) return;
-  const r = p.room; p.room = null; r.list.delete(p.id);
-  for (const q of r.list.values()) { q.sentTo.delete(p.id); q.mutedBy.delete(p.id); q.deaf.delete(p.id); q.ears.delete(p.id); }
+  const r = p.room; p.room = null; r.list.delete(p.id); p.sent.clear(); p.sentTo.clear();
+  for (const q of r.list.values()) { q.sentTo.delete(p.id); q.sent.delete(p.id); q.mutedBy.delete(p.id); q.deaf.delete(p.id); q.ears.delete(p.id); }
   if (r.list.size) tell(r, {t: '-', id: p.id}); else if (!r.open) rooms.delete(r.code);
 }
 
@@ -85,7 +113,7 @@ function makePlace(r) {
 function hello(p, m) {
   if (p.room) return;
   if (m.v !== 2) return refuse(p.ws, 'old');
-  const until = kicked.get(p.ip); if (until > Date.now()) return refuse(p.ws, 'kick');
+  const until = kicked.get(p.ip + '|' + cleanName(m.n)); if (until > Date.now()) return refuse(p.ws, 'kick');
   if ([...all].filter(q => q.room).length >= TOTAL) return refuse(p.ws, 'full');
   let r = null; const code = String(m.room || '');
   if (/^(\d{4}|s\d+)$/.test(code)) {
@@ -105,12 +133,13 @@ function hello(p, m) {
     if (!r) r = [...rooms.values()].filter(q => q.open).find(makePlace);
     if (!r) return refuse(p.ws, 'full');
   }
+  p.smooth = m.z === 1;
   const cop = !!m.k && (!!m.back || copPlace(r));
   let id = 1; while (r.list.has(id)) id++;
   Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6), ...(/^[0-9a-f]{11}\d\d$/.test(m.u) ? {u: m.u} : {}), ...(num(m.h, 99) > 0 ? {h: num(m.h, 99)} : {}), s: cop ? [0, 0, 0, 0, 0] : wearOf(m.s)}});
   const who = [...r.list.values()]; r.list.set(id, p);
   text(p, {t: 'in', id, k: cop ? 1 : 0, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.want ? {...q.card, w: [q.want.why, q.want.v, q.want.sum]} : q.card)});
-  const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
+  const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(p, now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
   tell(r, {t: '+', ...p.card}, p);
 }
 
@@ -190,7 +219,7 @@ function word(p, j) {
   if (j.t === 'mute') { if (j.on) p.deaf.add(q.id); else p.deaf.delete(q.id); }
   // Четверо вошедших скрыли игрока: он десять минут молчит для всех
   if (j.t === 'mute' && p.talk && !q.boss) { if (j.on) q.mutedBy.add(p.id); else q.mutedBy.delete(p.id); if (q.mutedBy.size >= VOTES) { q.silent = Date.now() + SILENCE; q.mutedBy.clear(); } }
-  if (j.t === 'kick' && p.boss && !q.boss) { kicked.set(q.ip, Date.now() + 3600000); leave(q); refuse(q.ws, 'kick'); }
+  if (j.t === 'kick' && p.boss && !q.boss) { kicked.set(q.ip + '|' + q.card.n, Date.now() + 3600000); leave(q); refuse(q.ws, 'kick'); }
 }
 
 function state(p, m) {
@@ -198,7 +227,7 @@ function state(p, m) {
   if (now - p.t0 > 1000) { p.t0 = now; p.n = 0; }
   if (++p.n > 14) { if (p.n > 60) p.ws.close(4002, 'fast'); return; }
   if (!p.room || m.length !== STATE + 1 || m[0] !== 1) return;
-  const x = m.readFloatLE(2), y = m.readFloatLE(6); if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const x = m.readFloatLE(2), y = m.readFloatLE(6); if (!(x > MAP[0] && y > MAP[1] && x < MAP[2] && y < MAP[3])) return;      // и «не число» сюда же
   if (!p.state || Math.hypot(x - p.x, y - p.y) > 3) { p.moved = now; p.x = x; p.y = y; }
   if (p.state && Math.hypot(x - p.px, y - p.py) > 90 + (now - p.stamp) / 1000 * 90) p.leap = now;      // «К нему»: сразу после прыжка не ловим
   if (p.want && p.state) p.way += Math.min(30, Math.hypot(x - p.px, y - p.py));
@@ -220,7 +249,7 @@ function tick() {
         if (p.state && Math.hypot(q.px - p.px, q.py - p.py) > NEAR && now - was < FAR_EVERY) { later = true; continue; }
         out.push(q); p.sentTo.set(q.id, now);
       }
-      if (out.length) try { p.ws.send(frame(out)); } catch (e) {}
+      if (out.length) try { p.ws.send(frame(p, out)); } catch (e) {}
     }
     if (later) r.hot = true;
   }
@@ -298,7 +327,7 @@ server.on('upgrade', (q, sock, head) => {
   let same = 0; for (const p of all) if (p.ip === ip) same++;
   if (q.url !== '/ws' || !ORIGINS.includes(q.headers.origin) || same >= PER_IP) { sock.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   wss.handleUpgrade(q, sock, head, ws => {
-    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, wore: 0, rest: 0, leap: 0, bonus: 0, way: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map()};
+    const p = {ws, ip, id: 0, room: null, card: null, state: null, x: 0, y: 0, px: 0, py: 0, stamp: 0, at: Date.now(), moved: 0, t0: 0, n: 0, said: [], talk: false, boss: false, pass: null, silent: 0, cop: false, want: null, radar: 0, hold: 0, holder: 0, wore: 0, rest: 0, leap: 0, bonus: 0, way: 0, paid: new Map(), mic: false, hear: true, v0: 0, vn: 0, deaf: new Set(), ears: new Map(), mutedBy: new Set(), sentTo: new Map(), sent: new Map(), smooth: false};
     all.add(p);
     ws.on('message', (m, bin) => {
       p.at = Date.now();

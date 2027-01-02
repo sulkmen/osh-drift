@@ -11,7 +11,16 @@ WS=8.23.4
 main() {
   [ "$(id -u)" = 0 ] || { echo "Запустите от root: сначала введите  sudo -i"; exit 1; }
   command -v apt-get >/dev/null || { echo "Нужен Ubuntu или Debian"; exit 1; }
-  export DEBIAN_FRONTEND=noninteractive
+  export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
+  # Новый сервер сам ставит обновления в первые минуты: ждём, а не падаем
+  echo 'DPkg::Lock::Timeout "600";' > /etc/apt/apt.conf.d/90osh-online
+  for p in apache2 nginx; do
+    if systemctl is-active --quiet $p 2>/dev/null; then echo "На сервере уже работает $p и занимает адрес. Если сайтов на нём нет, введите:  systemctl disable --now $p   и запустите установку ещё раз."; exit 1; fi
+  done
+  # Мало памяти: добавляем файл подкачки
+  if [ "$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)" -lt 1500 ] && [ -z "$(swapon --noheadings 2>/dev/null)" ] && [ ! -e /swapfile ]; then
+    if fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile; then grep -q '^/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab; else rm -f /swapfile; fi
+  fi
   echo "1/5 Обновляю список программ"; apt-get update -qq
   echo "2/5 Ставлю программы"; apt-get install -y -qq curl ca-certificates gnupg >/dev/null
   if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 18 ]; then
@@ -88,7 +97,8 @@ U
   echo "4/5 Настраиваю защищённый адрес $HOST"
   mkdir -p /etc/caddy
   [ -f /etc/caddy/Caddyfile ] && [ ! -f /etc/caddy/Caddyfile.old ] && cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.old
-  printf '%s {\n\treverse_proxy 127.0.0.1:8787\n}\n' "$HOST" > /etc/caddy/Caddyfile
+  # Адреса игроков в журнал не пишем: так обещано в условиях
+  printf '{\n\tlog default {\n\t\texclude http.log.error http.log.access\n\t}\n}\n%s {\n\treverse_proxy 127.0.0.1:8787\n}\n' "$HOST" > /etc/caddy/Caddyfile
   if command -v ufw >/dev/null && ufw status | grep -q '^Status: active'; then ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null; fi
   systemctl daemon-reload
   systemctl enable --quiet osh-online osh-online-update.timer caddy
@@ -100,7 +110,12 @@ U
   IP=$(curl -fs4 --max-time 10 https://api.ipify.org || hostname -I | awk '{print $1}')
   echo; echo; echo "ГОТОВО. Сервер игры работает."
   echo "Адрес этого сервера (IP): $IP"
-  for i in 1 2 3 4 5 6; do curl -fs --max-time 8 "https://$HOST/health" >/dev/null && { echo "https://$HOST открывается. Всё готово!"; exit 0; }; sleep 5; done
-  echo "Осталось: запись DNS  online -> $IP  (Cloudflare, тип A, серое облако). Адрес заработает сам через несколько минут."
+  DNS=$(getent ahostsv4 "$HOST" | awk '{print $1; exit}' || true)
+  if [ -z "$DNS" ]; then echo "Осталось: в Cloudflare добавить запись  A  online  $IP  (серое облако). Онлайн включится сам через несколько минут после этого."; exit 0; fi
+  if [ "$DNS" != "$IP" ]; then echo "Запись online ведёт на $DNS, а нужен $IP. Исправьте её в Cloudflare и выключите оранжевое облако."; exit 0; fi
+  echo "Адрес настроен верно, получаю защищённое соединение (до двух минут)…"
+  systemctl restart caddy
+  for i in $(seq 1 24); do curl -fs --max-time 8 "https://$HOST/health" >/dev/null && { echo "https://$HOST открывается. ОНЛАЙН РАБОТАЕТ!"; exit 0; }; sleep 5; done
+  echo "Адрес пока не открывается снаружи. Проверьте в кабинете icloud.kg, что порты 80 и 443 открыты, и пришлите этот текст:"; journalctl -u caddy -n 12 --no-pager
 }
 main
