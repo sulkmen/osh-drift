@@ -137,7 +137,7 @@ function hello(p, m) {
   p.smooth = m.z === 1;
   const cop = !!m.k && (!!m.back || copPlace(r));
   let id = 1; while (r.list.has(id)) id++;
-  Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6), ...(/^[0-9a-f]{11}\d\d$/.test(m.u) ? {u: m.u} : {}), ...(num(m.h, 99) > 0 ? {h: num(m.h, 99)} : {}), s: cop ? [0, 0, 0, 0, 0] : wearOf(m.s)}});
+  Object.assign(p, {id, room: r, moved: Date.now(), cop, want: null, radar: 0, hold: 0, rest: 0, leap: 0, card: {id, k: cop ? 1 : 0, n: cleanName(m.n), c: num(m.c, 99), p: num(m.p, 99), f: num(m.f, 9), r: num(m.r, 99), g: String(m.g || '').replace(/\D/g, '').slice(0, 2), b: String(m.b || '').replace(/[^0-9A-Z]/g, '').slice(0, 6), ...(/^[0-9a-f]{11}\d\d$/.test(m.u) ? {u: m.u} : {}), ...(num(m.h, 99) > 0 ? {h: num(m.h, 99)} : {}), ...(num(m.fr, 50) > 0 ? {fr: num(m.fr, 50)} : {}), ...(!cop && num(m.st, 30) > 0 ? {st: num(m.st, 30)} : {}), s: cop ? [0, 0, 0, 0, 0] : wearOf(m.s)}});
   const who = [...r.list.values()]; r.list.set(id, p);
   text(p, {t: 'in', id, k: cop ? 1 : 0, room: r.code, open: r.open, max: SEATS, who: who.map(q => q.want ? {...q.card, w: [q.want.why, q.want.v, q.want.sum]} : q.card)});
   const now = who.filter(q => q.state); if (now.length) { p.ws.send(frame(p, now)); for (const q of now) p.sentTo.set(q.id, Date.now()); }
